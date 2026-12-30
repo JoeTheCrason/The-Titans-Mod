@@ -1,6 +1,6 @@
 {
 	"parent": "item/handheld",
 	"textures": {
-		"layer0": "thetitans:items/pleasant_blade_leaf"
+		"layer0": "thetitans:item/pleasant_blade_leaf"
 	}
 }

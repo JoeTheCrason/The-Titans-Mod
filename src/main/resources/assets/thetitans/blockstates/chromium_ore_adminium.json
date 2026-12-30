@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:chromium_ore_adminium" }	}
+		"": { "model": "thetitans:block/chromium_ore_adminium" }	}
 }

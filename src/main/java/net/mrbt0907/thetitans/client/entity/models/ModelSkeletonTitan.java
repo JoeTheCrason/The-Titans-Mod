@@ -1,68 +1,35 @@
 package net.mrbt0907.thetitans.client.entity.models;
 
-import net.minecraft.client.model.ModelBiped;
-import net.minecraft.client.model.ModelRenderer;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.util.EnumHandSide;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
+import com.mojang.blaze3d.vertex.PoseStack;
 
-@SideOnly(Side.CLIENT)
-public class ModelSkeletonTitan extends ModelBiped
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.world.entity.HumanoidArm;
+import net.mrbt0907.thetitans.entity.boss.EntityPreTitan;
+
+public class ModelSkeletonTitan<T extends EntityPreTitan> extends HumanoidModel<T>
 {
-    public ModelSkeletonTitan()
-    {
-        this(0.0F, false);
-    }
+	public ModelSkeletonTitan(ModelPart root)
+	{
+		super(root);
+	}
 
-    public ModelSkeletonTitan(float modelSize, boolean p_i46303_2_)
-    {
-        super(modelSize, 0.0F, 64, 32);
+	@Override
+	public void prepareMobModel(T titan, float limbSwing, float limbSwingAmount, float partialTick)
+	{
+		boolean isRightHanded = titan.getMainArm() == HumanoidArm.RIGHT;
+		rightArmPose = isRightHanded ? ArmPose.BOW_AND_ARROW : ArmPose.EMPTY;
+		leftArmPose = isRightHanded ? ArmPose.EMPTY : ArmPose.BOW_AND_ARROW;
+		super.prepareMobModel(titan, limbSwing, limbSwingAmount, partialTick);
+	}
 
-        if (!p_i46303_2_)
-        {
-            this.bipedRightArm = new ModelRenderer(this, 40, 16);
-            this.bipedRightArm.addBox(-1.0F, -2.0F, -1.0F, 2, 12, 2, modelSize);
-            this.bipedRightArm.setRotationPoint(-5.0F, 2.0F, 0.0F);
-            this.bipedLeftArm = new ModelRenderer(this, 40, 16);
-            this.bipedLeftArm.mirror = true;
-            this.bipedLeftArm.addBox(-1.0F, -2.0F, -1.0F, 2, 12, 2, modelSize);
-            this.bipedLeftArm.setRotationPoint(5.0F, 2.0F, 0.0F);
-            this.bipedRightLeg = new ModelRenderer(this, 0, 16);
-            this.bipedRightLeg.addBox(-1.0F, 0.0F, -1.0F, 2, 12, 2, modelSize);
-            this.bipedRightLeg.setRotationPoint(-2.0F, 12.0F, 0.0F);
-            this.bipedLeftLeg = new ModelRenderer(this, 0, 16);
-            this.bipedLeftLeg.mirror = true;
-            this.bipedLeftLeg.addBox(-1.0F, 0.0F, -1.0F, 2, 12, 2, modelSize);
-            this.bipedLeftLeg.setRotationPoint(2.0F, 12.0F, 0.0F);
-        }
-    }
-
-    /**
-     * Used for easily adding entity-dependent animations. The second and third float params here are the same second
-     * and third as in the setRotationAngles method.
-     */
-    public void setLivingAnimations(EntityLivingBase entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTickTime)
-    {
-        if (entitylivingbaseIn.getPrimaryHand() == EnumHandSide.RIGHT)
-        {
-            this.rightArmPose = ModelBiped.ArmPose.BOW_AND_ARROW;
-        }
-        else
-        {
-            this.leftArmPose = ModelBiped.ArmPose.BOW_AND_ARROW;
-        }
-
-        super.setLivingAnimations(entitylivingbaseIn, limbSwing, limbSwingAmount, partialTickTime);
-    }
-
-
-    public void postRenderArm(float scale, EnumHandSide side)
-    {
-        float f = side == EnumHandSide.RIGHT ? 1.0F : -1.0F;
-        ModelRenderer modelrenderer = this.getArmForSide(side);
-        modelrenderer.rotationPointX += f;
-        modelrenderer.postRender(scale);
-        modelrenderer.rotationPointX -= f;
-    }
+	@Override
+	public void translateToHand(HumanoidArm side, PoseStack stack)
+	{
+		float offset = side == HumanoidArm.RIGHT ? 1.0F : -1.0F;
+		ModelPart arm = getArm(side);
+		arm.x += offset;
+		arm.translateAndRotate(stack);
+		arm.x -= offset;
+	}
 }

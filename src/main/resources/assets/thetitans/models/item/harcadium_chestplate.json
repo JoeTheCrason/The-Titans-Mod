@@ -1,6 +1,6 @@
 {
 	"parent": "item/handheld",
 	"textures": {
-		"layer0": "thetitans:items/harcadium_chestplate"
+		"layer0": "thetitans:item/harcadium_chestplate"
 	}
 }

@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:cut_brass_block" }	}
+		"": { "model": "thetitans:block/cut_brass_block" }	}
 }

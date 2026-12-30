@@ -1,6 +1,6 @@
 {
 	"parent":"block/cube_all",
 	"textures": {
-		"all": "thetitans:blocks/cut_bronze_block"
+		"all": "thetitans:block/cut_bronze_block"
 	}
 }

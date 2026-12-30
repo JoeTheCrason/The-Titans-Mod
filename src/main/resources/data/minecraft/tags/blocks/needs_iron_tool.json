@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "thetitans:demontium_block",
+    "thetitans:harcadium_block",
+    "thetitans:hellsite_block",
+    "thetitans:titanus_block",
+    "thetitans:void_block",
+    "thetitans:adamantium_block"
+  ]
+}

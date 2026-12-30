@@ -1,6 +1,6 @@
 {
 	"parent":"block/cube_all",
 	"textures": {
-		"all": "thetitans:blocks/molten_fuel_block"
+		"all": "thetitans:block/molten_fuel_block"
 	}
 }

@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:adamantium_ore_nethrum" }	}
+		"": { "model": "thetitans:block/adamantium_ore_nethrum" }	}
 }

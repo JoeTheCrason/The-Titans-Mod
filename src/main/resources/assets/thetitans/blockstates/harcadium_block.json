@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:harcadium_block" }	}
+		"": { "model": "thetitans:block/harcadium_block" }	}
 }

@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:nickel_block" }	}
+		"": { "model": "thetitans:block/nickel_block" }	}
 }

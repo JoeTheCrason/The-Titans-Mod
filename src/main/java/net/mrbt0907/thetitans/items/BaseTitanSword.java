@@ -1,90 +1,82 @@
 package net.mrbt0907.thetitans.items;
 
-import java.util.List;
-
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.MultiPartEntityPart;
-import net.minecraft.entity.item.EntityTNTPrimed;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.projectile.EntityFireball;
-import net.minecraft.item.EnumAction;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.DamageSource;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.entity.PartEntity;
 import net.mrbt0907.thetitans.registries.SoundRegistry;
 import net.mrbt0907.thetitans.util.DamageSources;
 
+/**Swinging this sword hits everything in a wide area in front of the user*/
 public class BaseTitanSword extends BaseSword
 {
-	public BaseTitanSword(ItemMaterial material)
+	public BaseTitanSword(ItemMaterial material, Properties properties)
 	{
-		super(material.getToolMaterial(), 90.0D);
+		super(material, 90.0D, properties);
 	}
 
-	public EnumAction getItemUseAction(ItemStack p_77661_1_)
+	@Override
+	public UseAnim getUseAnimation(ItemStack stack)
 	{
-		return EnumAction.BOW;
+		return UseAnim.BOW;
 	}
 
-	public void onUpdate(ItemStack stack, World worldIn, Entity entityIn, int itemSlot, boolean isSelected)
+	private void slash(LivingEntity attacker, ItemStack stack)
 	{
-		super.onUpdate(stack, worldIn, entityIn, itemSlot, isSelected);
-	}
+		Level level = attacker.level();
+		double range = getRange();
+		Vec3 look = attacker.getLookAngle().scale(range);
+		DamageSource source = DamageSources.causeTitanDamage(attacker);
 
-	private void kill(EntityLivingBase entityLiving, ItemStack stack , double multiplier)
-	{
-		if (entityLiving.isServerWorld())
+		for (Entity entity : level.getEntities(attacker, attacker.getBoundingBox().inflate(range, range * 0.5D, range).move(look.x, attacker.getEyeHeight() + look.y, look.z)))
 		{
-			Vec3d vec3 = entityLiving.getLook(1.0F);
-			double dx = vec3.x * getRange();
-			double dy = entityLiving.getEyeHeight() + vec3.y * getRange();
-			double dz = vec3.z * getRange();
-			List<Entity> entities = entityLiving.world.getEntitiesWithinAABBExcludingEntity(entityLiving, entityLiving.getEntityBoundingBox().expand(getRange() * multiplier, getRange() * 0.5D * multiplier, getRange() * multiplier).offset(dx, dy, dz));
-			DamageSource source = DamageSources.causeTitanDamage(entityLiving);
-				
-			for (Entity entity : entities)
-			{
-				if (!entity.isEntityInvulnerable(source))
-				{
-					if (entity instanceof EntityTNTPrimed)
-					{
-						entity.world.newExplosion(entityLiving, entity.posX, entity.posY, entity.posZ, 4.0F, false, false);
-						entity.setDead();
-						stack.damageItem(1, entityLiving);
-					}
-					else if (entity instanceof EntityFireball)
-					{
-						entity.world.newExplosion(entityLiving, entity.posX, entity.posY, entity.posZ, 0.0F, false, false);
-						entity.setDead();
-						stack.damageItem(1, entityLiving);
-					}
-					else if (entity instanceof EntityLivingBase && entity.isEntityAlive() && (entityLiving instanceof EntityPlayer || true))
-						hitEntity(stack, (EntityLivingBase) entity, entityLiving);
-					else if (entity instanceof MultiPartEntityPart)
-						entity.attackEntityFrom(DamageSources.causeTitanDamage(entityLiving), getAttackDamage());
-				}
-			}
+			if (entity.isInvulnerableTo(source)) continue;
+
+			if (entity instanceof PrimedTnt)
+				destroy(level, attacker, entity, stack, 4.0F);
+			else if (entity instanceof AbstractHurtingProjectile)
+				destroy(level, attacker, entity, stack, 0.0F);
+			else if (entity instanceof LivingEntity living && living.isAlive())
+				hurtEnemy(stack, living, attacker);
+			else if (entity instanceof PartEntity<?>)
+				entity.hurt(source, getTier().getAttackDamageBonus());
 		}
 	}
 
-	public boolean hitEntity(ItemStack stack, EntityLivingBase target, EntityLivingBase attacker)
+	private static void destroy(Level level, LivingEntity attacker, Entity entity, ItemStack stack, float power)
 	{
-		if (target != null)
-		{
-			stack.damageItem(1, target);
-			target.attackEntityFrom(DamageSources.causeTitanDamage(attacker), getAttackDamage());
-		}
+		level.explode(attacker, entity.getX(), entity.getY(), entity.getZ(), power, Level.ExplosionInteraction.NONE);
+		entity.discard();
+		damageItem(stack, attacker);
+	}
 
+	private static void damageItem(ItemStack stack, LivingEntity attacker)
+	{
+		stack.hurtAndBreak(1, attacker, entity -> entity.broadcastBreakEvent(EquipmentSlot.MAINHAND));
+	}
+
+	@Override
+	public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker)
+	{
+		damageItem(stack, attacker);
+		target.hurt(DamageSources.causeTitanDamage(attacker), getTier().getAttackDamageBonus());
 		return true;
 	}
 
-	public boolean onEntitySwing(EntityLivingBase entityLiving, ItemStack stack)
+	@Override
+	public boolean onEntitySwing(ItemStack stack, LivingEntity attacker)
 	{
-		if (entityLiving.world.isRemote)
-		entityLiving.playSound(SoundRegistry.get("titan.swing"), 10.0F, 0.75F);
-		kill(entityLiving, stack, 1.0F);
+		if (attacker.level().isClientSide)
+			attacker.playSound(SoundRegistry.get("titan.swing"), 10.0F, 0.75F);
+		else
+			slash(attacker, stack);
 		return false;
 	}
 

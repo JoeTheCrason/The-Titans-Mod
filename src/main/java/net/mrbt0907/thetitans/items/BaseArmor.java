@@ -1,21 +1,21 @@
 package net.mrbt0907.thetitans.items;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.inventory.EntityEquipmentSlot;
-import net.minecraft.item.ItemArmor;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
 import net.mrbt0907.thetitans.TheTitans;
 
-public class BaseArmor extends ItemArmor {
-
-	public BaseArmor(ItemMaterial material, EntityEquipmentSlot equipment_slot) 
+public class BaseArmor extends ArmorItem
+{
+	public BaseArmor(ItemMaterial material, Type type, Properties properties)
 	{
-		super(material.getArmorMaterial(), 0, equipment_slot);
-		this.setCreativeTab(TheTitans.TAB_COMBAT);
+		super(material, type, properties);
 	}
-	
-	public String getArmorTexture(ItemStack stack, Entity entity, EntityEquipmentSlot slot, String type)
-    {
-		return TheTitans.MODID + ":textures/armor/" + (slot.equals(EntityEquipmentSlot.LEGS) ? "overlay/" : "") + getArmorMaterial().getName().toLowerCase() + ".png";
-    }
+
+	@Override
+	public String getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, String type)
+	{
+		return TheTitans.MODID + ":textures/armor/" + (slot == EquipmentSlot.LEGS ? "overlay/" : "") + getMaterial().getName() + ".png";
+	}
 }

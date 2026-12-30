@@ -1,6 +1,6 @@
 {
 	"parent":"block/cube_all",
 	"textures": {
-		"all": "thetitans:blocks/onyx_block"
+		"all": "thetitans:block/onyx_block"
 	}
 }

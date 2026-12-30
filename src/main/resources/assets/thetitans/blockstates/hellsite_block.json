@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:hellsite_block" }	}
+		"": { "model": "thetitans:block/hellsite_block" }	}
 }

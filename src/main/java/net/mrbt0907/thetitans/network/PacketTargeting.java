@@ -2,21 +2,22 @@ package net.mrbt0907.thetitans.network;
 
 import java.util.List;
 
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.world.World;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.mrbt0907.thetitans.TheTitans;
 import net.mrbt0907.thetitans.entity.god.EntityWitherzilla;
 
 public class PacketTargeting
 {
-	public static void sendTargets(World world, EntityWitherzilla witherzilla, List<EntityLivingBase> targets)
+	public static void sendTargets(Level level, EntityWitherzilla witherzilla, List<LivingEntity> targets)
 	{
-		NBTTagCompound nbt = new NBTTagCompound(), nbtTargets = new NBTTagCompound();
-		nbt.setInteger("id", witherzilla.getEntityId());
-		for (EntityLivingBase target : targets)
-			nbtTargets.setInteger("entity_" + target.getEntityId(), target.getEntityId());
-		nbt.setTag("targets", nbtTargets);
-		TheTitans.NETWORK.sendToClients(0, nbt, world);
+		CompoundTag nbt = new CompoundTag();
+		CompoundTag nbtTargets = new CompoundTag();
+		nbt.putInt("id", witherzilla.getId());
+		for (LivingEntity target : targets)
+			nbtTargets.putInt("entity_" + target.getId(), target.getId());
+		nbt.put("targets", nbtTargets);
+		TheTitans.NETWORK.sendToClients(NetworkReciever.TARGETS, nbt, level);
 	}
 }

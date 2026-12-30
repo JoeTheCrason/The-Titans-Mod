@@ -2,341 +2,291 @@ package net.mrbt0907.thetitans.entity.titan;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
-import com.google.common.base.Predicate;
-import com.google.common.base.Predicates;
+import java.util.function.Predicate;
 
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLiving;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.EnumCreatureAttribute;
-import net.minecraft.entity.IEntityMultiPart;
-import net.minecraft.entity.MultiPartEntityPart;
-import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.attributes.IAttribute;
-import net.minecraft.entity.ai.attributes.RangedAttribute;
-import net.minecraft.entity.item.EntityFallingBlock;
-import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.item.EntityXPOrb;
-import net.minecraft.entity.passive.EntityAmbientCreature;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.init.SoundEvents;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.potion.PotionEffect;
-import net.minecraft.util.CombatRules;
-import net.minecraft.util.DamageSource;
-import net.minecraft.util.EntitySelectors;
-import net.minecraft.util.SoundEvent;
-import net.minecraft.util.math.AxisAlignedBB;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.EnumDifficulty;
-import net.minecraft.world.World;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ambient.AmbientCreature;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.ForgeHooks;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
-import net.mrbt0907.thetitans.TheTitans;
+import net.minecraftforge.entity.PartEntity;
+import net.mrbt0907.thetitans.client.ClientHooks;
 import net.mrbt0907.thetitans.config.ConfigMain;
 import net.mrbt0907.thetitans.entity.EntityMultiPart;
+import net.mrbt0907.thetitans.registries.EntityRegistry;
 import net.mrbt0907.thetitans.registries.SoundRegistry;
 import net.mrbt0907.thetitans.util.DamageSources;
-import net.mrbt0907.util.mixin.CameraHandler;
-import net.mrbt0907.util.util.TranslateUtil;
-import net.mrbt0907.util.util.WorldUtil;
-import net.mrbt0907.util.util.chunk.MobChunkLoader;
-import net.mrbt0907.util.util.math.Maths;
-import net.mrbt0907.util.util.math.Vec;
+import net.mrbt0907.thetitans.util.TranslateUtil;
+import net.mrbt0907.thetitans.util.WorldUtil;
+import net.mrbt0907.thetitans.util.chunk.MobChunkLoader;
+import net.mrbt0907.thetitans.util.math.Maths;
+import net.mrbt0907.thetitans.util.math.Vec;
 
-public abstract class EntityTitan extends EntityLiving implements IEntityMultiPart
+/**The base of all true titans. Health is stored with double precision and can only be lowered by dealing damage*/
+public abstract class EntityTitan extends Mob
 {
-	private static final IAttribute HEALTH = new RangedAttribute(null, "titan.health", 2000.0D, 0.0D, Double.MAX_VALUE).setDescription("Health").setShouldWatch(true);
-	private static final IAttribute STAMINA = new RangedAttribute(null, "titan.stamina", 2000.0D, 0.0D, Double.MAX_VALUE).setDescription("Stamina").setShouldWatch(true);
-	
-	protected EntityMultiPart[] hitboxes;
-	protected int stunTicks;
+	public static final Predicate<Entity> IS_NOT_TITAN = entity -> !(entity instanceof EntityTitan);
+	public static final Predicate<Entity> IS_VALID_TARGET = entity -> entity instanceof LivingEntity && entity.isAlive() && !entity.isSpectator();
+
+	protected final EntityMultiPart[] hitboxes;
 	protected int deathTicks;
 	protected int stage;
 	protected double previousDamage;
 	protected Entity previousAttackingEntity;
 	protected long ticksTalked;
-	
-	protected Map<Float, Integer> cameraShakeDuration = new HashMap<Float, Integer>();
-	
-	public static final Predicate<Entity> IS_NOT_TITAN = new Predicate<Entity>()
+	private int hurtResistance = 25;
+	/**The strength of each camera shake and the tick it ends on*/
+	protected final Map<Float, Integer> cameraShakeDuration = new HashMap<>();
+
+	protected EntityTitan(EntityType<? extends EntityTitan> type, Level level)
 	{
-		public boolean apply(Entity input)
-		{
-			return !(input instanceof EntityTitan);
-		}
-	};
-	
-	public static final Predicate<Entity> IS_VALID_TARGET = new Predicate<Entity>()
-	{
-		public boolean apply(Entity input)
-		{
-			return input instanceof EntityLivingBase && input.isEntityAlive() && (input instanceof EntityPlayer ? !((EntityPlayer)input).isSpectator() : true);
-		}
-	};
-	
-	public EntityTitan(World worldIn)
-	{
-		super(worldIn);
-		width = 5.0F;
-		height = 5.0F;
-		isImmuneToFire = true;
-		ignoreFrustumCheck = true;
-		
-		List<EntityMultiPart> hitboxes = onHitboxCreate(new ArrayList<EntityMultiPart>()); 
-		this.hitboxes = hitboxes.toArray(new EntityMultiPart[hitboxes.size()]);
+		super(type, level);
+		noCulling = true;
+		hitboxes = onHitboxCreate(new ArrayList<>()).toArray(EntityMultiPart[]::new);
+		setId(ENTITY_COUNTER.getAndAdd(hitboxes.length + 1) + 1);
+		applyEntityAttributes();
+		getAttribute(EntityRegistry.HEALTH.get()).setBaseValue(getTrueMaxHealth());
+		setStamina(getMaxStamina());
 	}
 
+	public static AttributeSupplier.Builder createAttributes()
+	{
+		return Mob.createMobAttributes()
+			.add(Attributes.ATTACK_DAMAGE)
+			.add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
+			.add(Attributes.FOLLOW_RANGE, 512.0D)
+			.add(EntityRegistry.HEALTH.get())
+			.add(EntityRegistry.STAMINA.get());
+	}
+
+	/**Applies attributes that depend on the config*/
 	protected void applyEntityAttributes()
 	{
-		super.applyEntityAttributes();
-		getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(getTrueMaxHealth());
-		getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0D);
-		getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).setBaseValue(512D);
-		getAttributeMap().registerAttribute(SharedMonsterAttributes.ATTACK_DAMAGE);
-		getAttributeMap().registerAttribute(HEALTH);
-		getAttributeMap().registerAttribute(STAMINA);
-		setStamina(getMaxStamina());
-		setHealth(getTrueMaxHealth());
+		getAttribute(Attributes.MAX_HEALTH).setBaseValue(getTrueMaxHealth());
 	}
 
-	protected void entityInit()
+	@Override
+	public void readAdditionalSaveData(CompoundTag nbt)
 	{
-		super.entityInit();
-	}
-	
-	public void readEntityFromNBT(NBTTagCompound tagCompund)
-	{
-		super.readEntityFromNBT(tagCompund);
-		if (tagCompund.hasKey("healthTitan"))
+		super.readAdditionalSaveData(nbt);
+		applyEntityAttributes();
+		if (nbt.contains("healthTitan"))
 		{
-			setHealth(tagCompund.getDouble("healthTitan"));
-			setStamina(tagCompund.getDouble("stamina"));
-			stage = tagCompund.getInteger("stage");
+			getAttribute(EntityRegistry.HEALTH.get()).setBaseValue(Math.min(nbt.getDouble("healthTitan"), getTrueMaxHealth()));
+			setStamina(nbt.getDouble("stamina"));
+			stage = nbt.getInt("stage");
+			deathTicks = nbt.getInt("deathTicks");
 		}
 	}
 
-	public void writeEntityToNBT(NBTTagCompound tagCompound)
+	@Override
+	public void addAdditionalSaveData(CompoundTag nbt)
 	{
-		tagCompound.setDouble("healthTitan", getTrueHealth());
-		tagCompound.setDouble("stamina", getStamina());
-		tagCompound.setInteger("stage", stage);
-		super.writeEntityToNBT(tagCompound);
+		super.addAdditionalSaveData(nbt);
+		nbt.putDouble("healthTitan", getTrueHealth());
+		nbt.putDouble("stamina", getStamina());
+		nbt.putInt("stage", stage);
+		nbt.putInt("deathTicks", deathTicks);
 	}
 
-	
 	//------- TICK METHODS -------\\
-	public void onUpdate()
+
+	@Override
+	public void tick()
 	{
-		super.onUpdate();
-		
+		super.tick();
 		onHitboxUpdate();
-		onDeathUpdate();
-		
 		if (isStunned())
 			onStunUpdate();
-		
-		if (world.isRemote && !cameraShakeDuration.isEmpty())
+
+		if (level().isClientSide && !cameraShakeDuration.isEmpty())
 		{
-			Iterator<Entry<Float, Integer>> durations = cameraShakeDuration.entrySet().iterator();
-			Entry<Float, Integer> entry;
-			while (durations.hasNext())
-			{
-				entry = durations.next();
-				shakeCamera(getSoundVolume(), entry.getKey());
-				if (ticksExisted >= entry.getValue())
-					durations.remove();
-			}
-		}	
-	}
-
-	public void onLivingUpdate()
-	{
-		super.onLivingUpdate();
-		boolean isStunned = isStunned();
-			isInWeb = false;
-			isAirBorne = !onGround;
-			lastDamage = 2.14748365E9F;
-			stepHeight = (height / 2.0F);
-			if (ticksTalked > 0L)
-				ticksTalked--;
-			
-			if (posY > 300.0D)
-			{
-				motionY = 0F;
-				setPosition(posX, 300.0D, posZ);
-			}
-
-			if (posY <= 0.0D)
-			{
-				setPosition(posX, 0.0D, posZ);
-				onGround = true;
-				isAirBorne = false;
-				fallDistance = 0F;
-				
-				if (motionY < 0D)
-					motionY = 0D;
-			}
-			
-			if (isStunned && maxHurtResistantTime != 5)
-				maxHurtResistantTime = 5;
-			else if (!isStunned && maxHurtResistantTime != 25)
-				maxHurtResistantTime = 25;
-
-				if (isEntityAlive())
-					MobChunkLoader.updateLoaded(this);
-				else
-					MobChunkLoader.stopLoading(this);
-			
-			if (getAttackTarget() != null)
-			{
-				if(!getAttackTarget().isEntityAlive())
-					setAttackTarget(null);
-				else
-				getLookHelper().setLookPositionWithEntity(getAttackTarget(), 1.0F, 1.0F);
-				
-				if (ConfigMain.tab_other.enable_nightmare_mode && getAttackTarget() instanceof EntityLiving && !(getAttackTarget() instanceof EntityTitan) && getAttackTarget().getMaxHealth() > 1000000000F)
-				{
-					if (world.isRemote)
-					getAttackTarget().playSound(SoundEvents.ENTITY_GENERIC_EXPLODE, 2F, 1F + rand.nextFloat());
-					
-					if (getAttackTarget().getHealth() <= 1F)
-					{
-						world.createExplosion(this, getAttackTarget().posX, getAttackTarget().posY, getAttackTarget().posZ, 14F, false);
-						getAttackTarget().setDead();
-					}
-				}
-
-				if (ConfigMain.tab_other.enable_nightmare_mode && !world.isRemote && this != null && getAttackTarget() instanceof EntityPlayerMP)
-				if (((EntityPlayerMP)getAttackTarget()).capabilities.disableDamage && !((EntityPlayer)getAttackTarget()).capabilities.isCreativeMode)
-					((EntityPlayerMP)getAttackTarget()).connection.disconnect(TranslateUtil.translateChat("event.kick.cheat"));
-			}
-			else
-			{
-				List<EntityLivingBase> list = this.world.<EntityLivingBase>getEntitiesWithinAABB(EntityLivingBase.class, this.getEntityBoundingBox().grow(100D), Predicates.and(EntitySelectors.IS_ALIVE, EntitySelectors.CAN_AI_TARGET));
-				
-				for (Entity entity : list)
-				{
-					if (getAttackTarget() == null && entity instanceof EntityLivingBase && this.getDistance(entity) <= 200D && !(entity instanceof EntityAmbientCreature) && entity.getClass() != this.getClass())
-					{
-						this.setAttackTarget((EntityLivingBase) entity);
-					}
-				}
-			}
-
-		updateArmSwingProgress();
-	}
-
-	/**Called upon entity creation to register hitboxes for the titan*/
-	protected abstract List<EntityMultiPart> onHitboxCreate(List<EntityMultiPart> hitboxes);
-	
-	protected void updateAITasks() {}
-	
-	@Override
-	protected void onDeathUpdate()
-	{
-		if (isEntityAlive()) return;
-		
-		if (world.isRemote);
-		{
-			if (deathTicks == 0)
-			{
-				shakeCamera(getSoundVolume(), 0.25F, 100);
-				playSound(getDeathSound(), getSoundVolume(), getSoundPitch());
-			}
-			performHurtAnimation();
-			spawnExplosionParticle();
+			cameraShakeDuration.keySet().forEach(strength -> shakeCamera(getSoundVolume(), strength));
+			cameraShakeDuration.values().removeIf(end -> tickCount >= end);
 		}
-		
-		motionX = 0.0D;
-		motionZ = 0.0D;
-		renderYawOffset = rotationYaw = rotationYawHead += 10F;
-		setAttackTarget(null);
+	}
 
-		if (deathTicks > 200)
-			setDead();
-		
+	@Override
+	public void aiStep()
+	{
+		super.aiStep();
+		lastHurt = Integer.MAX_VALUE;
+		hurtResistance = isStunned() ? 5 : 25;
+		setMaxUpStep(getBbHeight() * 0.5F);
+		if (ticksTalked > 0L)
+			ticksTalked--;
+
+		Vec3 motion = getDeltaMovement();
+		double top = level().getMaxBuildHeight() + 44.0D;
+		double bottom = level().getMinBuildHeight();
+		if (getY() > top)
+		{
+			setDeltaMovement(motion.x, 0.0D, motion.z);
+			setPos(getX(), top, getZ());
+		}
+		else if (getY() <= bottom)
+		{
+			setPos(getX(), bottom, getZ());
+			setOnGround(true);
+			fallDistance = 0.0F;
+			setDeltaMovement(motion.x, Math.max(motion.y, 0.0D), motion.z);
+		}
+
+		if (!level().isClientSide)
+		{
+			if (isAlive())
+				MobChunkLoader.updateLoaded(this);
+			else
+				MobChunkLoader.stopLoading(this);
+		}
+
+		updateTarget();
+		updateSwingTime();
+	}
+
+	private void updateTarget()
+	{
+		if (!isAlive()) return;
+		LivingEntity target = getTarget();
+		if (target == null)
+		{
+			for (LivingEntity entity : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(100.0D), EntitySelector.ENTITY_STILL_ALIVE.and(EntitySelector.NO_CREATIVE_OR_SPECTATOR)))
+				if (distanceTo(entity) <= 200.0F && !(entity instanceof AmbientCreature) && entity.getClass() != getClass())
+				{
+					setTarget(entity);
+					break;
+				}
+			return;
+		}
+
+		if (!target.isAlive() || target.level() != level())
+		{
+			setTarget(null);
+			return;
+		}
+
+		getLookControl().setLookAt(target, 1.0F, 1.0F);
+		if (level().isClientSide || !ConfigMain.tab_other.enable_nightmare_mode.get()) return;
+
+		if (target instanceof Mob && !(target instanceof EntityTitan) && target.getMaxHealth() > 1.0E9F)
+		{
+			level().playSound(null, target.blockPosition(), SoundEvents.GENERIC_EXPLODE, getSoundSource(), 2.0F, 1.0F + random.nextFloat());
+			if (target.getHealth() <= 1.0F)
+			{
+				level().explode(this, target.getX(), target.getY(), target.getZ(), 14.0F, Level.ExplosionInteraction.NONE);
+				target.discard();
+			}
+		}
+		else if (target instanceof ServerPlayer player && player.getAbilities().invulnerable && !player.getAbilities().instabuild)
+			player.connection.disconnect(TranslateUtil.translate("event.kick.cheat"));
+	}
+
+	/**Called upon entity creation to register hitboxes for the titan. Fields of subclasses are not initialized yet when this is called*/
+	protected abstract List<EntityMultiPart> onHitboxCreate(List<EntityMultiPart> hitboxes);
+
+	@Override
+	protected void tickDeath()
+	{
+		if (isAlive()) return;
+
+		if (deathTicks == 0)
+		{
+			shakeCamera(getSoundVolume(), 0.25F, 100);
+			playSound(getDeathSound(), getSoundVolume(), getVoicePitch());
+		}
+		hurtTime = hurtDuration = 10;
+		spawnAnim();
+		setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
+		yHeadRot += 10.0F;
+		yBodyRot = yHeadRot;
+		setYRot(yHeadRot);
+		setTarget(null);
+
+		if (deathTicks > 200 && !level().isClientSide)
+			discard();
 		deathTicks++;
 	}
 
 	@Override
-	public void onDeath(DamageSource source)
+	public void die(DamageSource source)
 	{
-		if (isEntityAlive() || net.minecraftforge.common.ForgeHooks.onLivingDeath(this, source)) return;
-		Entity entity = source.getTrueSource();
-		
-		if (entity != null && entity instanceof EntityLivingBase)
+		if (isAlive() || dead || ForgeHooks.onLivingDeath(this, source)) return;
+		dead = true;
+		if (!(source.getEntity() instanceof LivingEntity killer) || !(level() instanceof ServerLevel level)) return;
+
+		TranslateUtil.sendChatAll("entity.titan.kill", getName(), killer.getName());
+		int looting = ForgeHooks.getLootingLevel(this, killer, source);
+		boolean recentlyHit = lastHurtByPlayerTime > 0;
+		captureDrops(new ArrayList<>());
+		if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT))
 		{
-			EntityLivingBase killer = (EntityLivingBase) entity;
-			if (!world.isRemote)
-			{
-				if (getTrueHealth() > 0.0D)
-					TranslateUtil.sendChatAll("entity.titan.kill.cheat", getName(), killer.getName());
-				else
-					TranslateUtil.sendChatAll("entity.titan.kill", getName(), killer.getName());
-				
-				int i = EnchantmentHelper.getLootingModifier((EntityLivingBase)killer);
-
-				captureDrops = true;
-				capturedDrops.clear();
-				
-				if (world.getGameRules().getBoolean("doMobLoot"))
-				{
-					dropFewItems(recentlyHit > 0, i);
-					dropEquipment(recentlyHit > 0, i);
-				}
-
-				captureDrops = false;
-				
-				if (!ForgeHooks.onLivingDrops(this, source, capturedDrops, i, recentlyHit > 0))
-					for (EntityItem item : capturedDrops)
-						world.spawnEntity(item);
-			}
-			
-			if (scoreValue >= 0)
-				killer.awardKillScore(this, scoreValue, source);
-			killer.onKillEntity(this);
-			
-			world.setEntityState(this, (byte)3);
+			dropFromLootTable(source, recentlyHit);
+			dropCustomDeathLoot(source, looting, recentlyHit);
 		}
+		var drops = captureDrops(null);
+		if (!ForgeHooks.onLivingDrops(this, source, drops, looting, recentlyHit))
+			drops.forEach(level::addFreshEntity);
+
+		if (deathScore >= 0)
+			killer.awardKillScore(this, deathScore, source);
+		killer.killedEntity(level, this);
+		level.broadcastEntityEvent(this, (byte) 3);
 	}
-	
+
 	protected void onStunUpdate() {}
-	
+
 	protected void onHitboxUpdate()
 	{
-		Vec newPos;
-		
-		for(EntityMultiPart hitbox : hitboxes)
+		for (EntityMultiPart hitbox : hitboxes)
 		{
-			hitbox.onUpdate();
-			newPos = Maths.rotate(new Vec(posX, posZ), new Vec(hitbox.xOffset, hitbox.zOffset), (float) Math.toRadians(renderYawOffset));
-			hitbox.setLocationAndAngles(newPos.posX, posY + hitbox.yOffset, newPos.posZ, 0.0F, 0.0F);
-			
-			if (hitbox.canCrush && isEntityAlive())
-				onCrushingEntity(hitbox.getEntityBoundingBox());
+			hitbox.tickPart();
+			Vec pos = Maths.rotate(new Vec(getX(), getZ()), new Vec(hitbox.xOffset, hitbox.zOffset), yBodyRot * Mth.DEG_TO_RAD);
+			hitbox.moveTo(pos.posX, getY() + hitbox.yOffset, pos.posZ);
+			if (hitbox.canCrush && isAlive())
+				onCrushingEntity(hitbox.getBoundingBox());
 		}
 	}
-	
-	protected void onCrushingEntity(AxisAlignedBB boundingBox)
+
+	protected void onCrushingEntity(AABB boundingBox)
 	{
-		if (boundingBox == null || Maths.speedSq(motionX, motionY, motionZ) <= 0.1D) return;
-		
+		if (level().isClientSide || getDeltaMovement().lengthSqr() <= 0.1D) return;
 		WorldUtil.getEntities(this, boundingBox, IS_NOT_TITAN).forEach(entity ->
 		{
-			if (entity instanceof EntityLivingBase && !(entity instanceof EntityTitan) && entity.onGround)
-				entity.attackEntityFrom(DamageSource.causeMobDamage(this), 10.0F);
+			if (entity instanceof LivingEntity && entity.onGround())
+				entity.hurt(damageSources().mobAttack(this), 10.0F);
 		});
 	}
-	
+
 	//------- EVENTS -------\\
+
 	/**Sends dialog to the player depending on what index is set.<br>
 	 * 0 - On Spawn<br>
 	 * 1 - On Failed Spawn<br>
@@ -344,450 +294,341 @@ public abstract class EntityTitan extends EntityLiving implements IEntityMultiPa
 	 * 3 - On Hit<br>
 	 * 4 - On Living Tick<br>
 	 * 10 - On Death*/
-	public void onQuote(EntityPlayer player, int index, int subIndex) {}
+	public void onQuote(Player player, int index, int subIndex) {}
+
+	/**Runs when the titan disappears after dying*/
 	protected abstract void dropLoot();
-	
+
 	//------- FUNCTIONAL METHODS -------\\
+
 	public boolean attackChoosenEntity(Entity victim, float damage, int knockbackAmount, boolean bypass)
 	{
+		if (victim == null || isEntityBlacklisted(victim)) return false;
 		DamageSource source = DamageSources.causeTitanDamage(this, bypass);
-		if (victim == null || isEntityBlacklisted(victim) || (!bypass && victim.isEntityInvulnerable(source)))
-			return false;
-			
-		switch(world.getDifficulty())
-		{
-			case HARD:
-				damage *= 1.5F;
-				break;
-			case EASY:
-				damage *= 0.5F;
-				break;
-			case PEACEFUL:
-				damage *= 0.25F;
-				break;
-			default:
-		}
-		
-		victim.hurtResistantTime = 0;
-		knockbackAmount += EnchantmentHelper.getKnockbackModifier(this);
+		if (!bypass && victim.isInvulnerableTo(source)) return false;
 
-		if (EnchantmentHelper.getFireAspectModifier(this) > 0)
-			victim.setFire(EnchantmentHelper.getFireAspectModifier(this) * 100);
-		
-		if (victim instanceof EntityLivingBase)
-			damage = MathHelper.clamp(damage + EnchantmentHelper.getModifierForCreature(getHeldItemMainhand(), ((EntityLivingBase)victim).getCreatureAttribute()), 0.0F, Float.MAX_VALUE);
-		
-		if (knockbackAmount > 0.0F)
+		damage *= switch (level().getDifficulty())
 		{
-			victim.motionY += rand.nextDouble();
-			victim.addVelocity(-MathHelper.sin(renderYawOffset * (float)Math.PI / 180.0F) * (1 + knockbackAmount) * 0.2D, (1 + knockbackAmount) * 0.2D, MathHelper.cos(renderYawOffset * (float)Math.PI / 180.0F) * (1 + knockbackAmount) * 0.2D);
+			case HARD -> 1.5F;
+			case EASY -> 0.5F;
+			case PEACEFUL -> 0.25F;
+			default -> 1.0F;
+		};
+
+		victim.invulnerableTime = 0;
+		knockbackAmount += EnchantmentHelper.getKnockbackBonus(this);
+		int fireAspect = EnchantmentHelper.getFireAspect(this);
+		if (fireAspect > 0)
+			victim.setSecondsOnFire(fireAspect * 100);
+		if (victim instanceof LivingEntity living)
+			damage = Mth.clamp(damage + EnchantmentHelper.getDamageBonus(getMainHandItem(), living.getMobType()), 0.0F, Float.MAX_VALUE);
+		if (knockbackAmount > 0)
+		{
+			float yaw = yBodyRot * Mth.DEG_TO_RAD;
+			double strength = (1 + knockbackAmount) * 0.2D;
+			victim.push(-Mth.sin(yaw) * strength, random.nextDouble() + strength, Mth.cos(yaw) * strength);
+			victim.hurtMarked = true;
 		}
-		victim.attackEntityFrom(source, damage);
+
+		victim.hurt(source, damage);
 		return true;
 	}
-	
-	@SideOnly(Side.CLIENT)
-	public void shakeCamera(double distance)
-	{
-		shakeCamera(distance, 0.25F, 0);
-	}
-	
-	@SideOnly(Side.CLIENT)
+
+	/**Shakes the camera of the client based on how far they are from the titan. Does nothing on the server*/
 	public void shakeCamera(double distance, float strength)
 	{
 		shakeCamera(distance, strength, 0);
 	}
-	
-	@SideOnly(Side.CLIENT)
+
 	public void shakeCamera(double distance, float strength, int duration)
 	{
-		EntityPlayer player = net.minecraft.client.Minecraft.getMinecraft().player;
-		
-		if (player != null)
-		{
-			double size = getSizeMultiplier();
-			float multiplier = 1.0F - MathHelper.clamp((float)((player.getDistance(this) - size) / size), 0.0F, 1.0F);
-			CameraHandler.shakeCamera(strength * multiplier);
-			
-			if (duration > 0 && (!cameraShakeDuration.containsKey(strength) || cameraShakeDuration.get(strength) < duration + ticksExisted))
-				cameraShakeDuration.put(strength, duration + ticksExisted);
-		}
+		if (!level().isClientSide) return;
+		ClientHooks.shakeCamera(this, getSizeMultiplier(), strength);
+		if (duration > 0)
+			cameraShakeDuration.merge(strength, duration + tickCount, Math::max);
 	}
-	
-//------- GETTER/SETTER METHODS -------\\
+
+	//------- GETTER/SETTER METHODS -------\\
+
 	public abstract double getTrueMaxHealth();
+
 	public abstract double getMaxStamina();
-	protected abstract SoundEvent getHurtSound(DamageSource damageSourceIn);
-	protected abstract SoundEvent getDeathSound();
-	protected abstract SoundEvent getAmbientSound();
-	
-	@SideOnly(Side.CLIENT)
-	public float getRenderSizeMultiplier()
-	{
-		return getSizeMultiplier();
-	}
-	
+
 	public abstract float getSizeMultiplier();
-	
+
 	@Override
-	protected SoundEvent getSwimSound()
+	protected abstract SoundEvent getHurtSound(DamageSource source);
+
+	@Override
+	protected abstract SoundEvent getDeathSound();
+
+	@Override
+	protected abstract SoundEvent getAmbientSound();
+
+	@Override
+	protected SoundEvent getSwimSound() {return SoundEvents.HOSTILE_SWIM;}
+
+	@Override
+	protected SoundEvent getSwimSplashSound() {return SoundEvents.HOSTILE_SPLASH;}
+
+	protected SoundEvent getSpawnSound() {return SoundRegistry.get("titan.birth");}
+
+	@Override
+	protected float getSoundVolume() {return 1000.0F;}
+
+	/**Mobs only run this on the server, so the client is told to shake with an entity event*/
+	@Override
+	public void playAmbientSound()
 	{
-		return SoundEvents.ENTITY_HOSTILE_SWIM;
+		if (!level().isClientSide)
+			level().broadcastEntityEvent(this, EVENT_AMBIENT_SHAKE);
+		super.playAmbientSound();
+	}
+
+	private static final byte EVENT_AMBIENT_SHAKE = 100;
+
+	@Override
+	public void handleEntityEvent(byte id)
+	{
+		if (id == EVENT_AMBIENT_SHAKE)
+			shakeCamera(getSoundVolume(), 0.15F, 40);
+		else
+			super.handleEntityEvent(id);
 	}
 
 	@Override
-	protected SoundEvent getSplashSound()
+	public void handleDamageEvent(DamageSource source)
 	{
-		return SoundEvents.ENTITY_HOSTILE_SPLASH;
-	}
-	
-	protected SoundEvent getSpawnSound()
-	{
-		return SoundRegistry.get("titan.birth");
-	}
-
-	@Override
-	public void playLivingSound()
-	{
-		shakeCamera(getSoundVolume(), 0.15F, 40);
-		super.playLivingSound();
-	}
-	
-	@Override
-	protected void playHurtSound(DamageSource source)
-	{
+		super.handleDamageEvent(source);
 		shakeCamera(getSoundVolume(), 0.15F);
-		super.playHurtSound(source);
 	}
-	
-	@Override
-	protected float getSoundVolume()
-	{
-		return 1000.0F;
-	}
-	
+
 	public final double getTrueHealth()
 	{
-		return getEntityAttribute(HEALTH).getAttributeValue();
+		return getAttributeValue(EntityRegistry.HEALTH.get());
 	}
 
 	@Override
 	public float getHealth()
 	{
-		return (float) MathHelper.clamp(getTrueHealth(), -Float.MAX_VALUE, Float.MAX_VALUE);
+		return (float) Math.min(getTrueHealth(), Float.MAX_VALUE);
 	}
 
+	/**Raises the health of the titan. Attempting to lower the health does nothing*/
 	@Override
 	public void setHealth(float health)
-    {
-        setHealth((double) health);
-    }
-	
-	protected void setHealth(double value)
 	{
-		double health = getTrueHealth();
-		double maxHealth = getTrueMaxHealth();
-		
-		if (maxHealth < health)
-			getEntityAttribute(HEALTH).setBaseValue(maxHealth);
-		else if (health < value)
-			getEntityAttribute(HEALTH).setBaseValue(value);
-	}
-	
-	@Override
-	public float getMaxHealth()
-	{
-		return (float) MathHelper.clamp(getTrueMaxHealth(), -Float.MAX_VALUE, Float.MAX_VALUE);
-	}
-	
-	public void heal(float value)
-	{
-		heal((double) value);
-	}
-	
-	public void heal(double value)
-	{
-		double oldHealth = getEntityAttribute(HEALTH).getBaseValue();
-		double newHealth = oldHealth + Math.abs(value);
-		
-		if (newHealth < oldHealth)
-			newHealth = getTrueMaxHealth();
-		
-		getEntityAttribute(HEALTH).setBaseValue(newHealth);
+		double current = getTrueHealth();
+		double max = getTrueMaxHealth();
+		if (current > max)
+			getAttribute(EntityRegistry.HEALTH.get()).setBaseValue(max);
+		else if (current < health)
+			getAttribute(EntityRegistry.HEALTH.get()).setBaseValue(Math.min(health, max));
 	}
 
-	public void hurt(double value)
+	@Override
+	public void heal(float value)
 	{
-		if (isEntityInvulnerable(DamageSource.GENERIC)) return;
-		attackEntityFrom(DamageSource.GENERIC, (float) value);
+		if (isAlive())
+			getAttribute(EntityRegistry.HEALTH.get()).setBaseValue(Math.min(getTrueHealth() + Math.abs(value), getTrueMaxHealth()));
 	}
 
 	public boolean isStunned()
 	{
 		return getStamina() <= 0.0D;
 	}
-	
+
 	protected void setStamina(double value)
 	{
-		getEntityAttribute(STAMINA).setBaseValue(value);
+		getAttribute(EntityRegistry.STAMINA.get()).setBaseValue(value);
 	}
-	
+
 	public double getStamina()
 	{
-		return getEntityAttribute(STAMINA).getAttributeValue();
+		return getAttributeValue(EntityRegistry.STAMINA.get());
 	}
-	
+
 	public double getAttackDamage()
 	{
-		return getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue();
+		return getAttributeValue(Attributes.ATTACK_DAMAGE);
 	}
-	
-	public double getBaseAttackDamage()
-	{
-		return getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getBaseValue();
-	}
-	
+
 	protected boolean isEntityBlacklisted(Entity entity)
 	{
-		if (entity instanceof EntityFallingBlock || entity instanceof EntityItem || entity instanceof EntityXPOrb)
-			return true;
-		return false;
+		return entity instanceof FallingBlockEntity || entity instanceof ItemEntity || entity instanceof ExperienceOrb;
 	}
-	
-//------- OVERRIDES -------\\
+
+	//------- OVERRIDES -------\\
+
 	@Override
-	public Entity[] getParts()
+	public void setId(int id)
 	{
-		return hitboxes;
-	}
-	
-	@Override
-	public boolean isEntityAlive()
-	{
-		return getTrueHealth() > 0.0F;
+		super.setId(id);
+		if (hitboxes != null)
+			for (int i = 0; i < hitboxes.length; i++)
+				hitboxes[i].setId(id + i + 1);
 	}
 
 	@Override
-	public boolean attackEntityFromPart(MultiPartEntityPart entity, DamageSource source, float damage)
-	{
-		return attackEntityFrom(source, damage);
-	}
-	
+	public boolean isMultipartEntity() {return true;}
+
 	@Override
-	public boolean attackEntityFrom(DamageSource source, float amount)
+	public PartEntity<?>[] getParts() {return hitboxes;}
+
+	@Override
+	public boolean isAlive()
 	{
-		Entity attacker = source.getTrueSource();
-		boolean flag = true;
-		
-		if (isServerWorld() && !isEntityInvulnerable(source) && attacker != null && amount <= 100.0F)
+		return !isRemoved() && getTrueHealth() > 0.0D;
+	}
+
+	@Override
+	public boolean hurt(DamageSource source, float amount)
+	{
+		if (level().isClientSide || !isAlive() || isInvulnerableTo(source)) return false;
+		Entity attacker = source.getEntity();
+		if (attacker != null && attacker == getVehicle()) return false;
+
+		if (attacker != null && amount <= 100.0F)
 		{
 			previousAttackingEntity = attacker;
-			world.playerEntities.forEach(player -> onQuote(player, 3, 0));
+			level().players().forEach(player -> onQuote(player, 3, 0));
 		}
-		
-		if (world.isRemote || isEntityInvulnerable(source) || (ConfigMain.tab_other.enable_nightmare_mode ? amount <= 100.0F : false) || (attacker != null && attacker.equals(getRidingEntity())))
-			return false;
-		
+		if (ConfigMain.tab_other.enable_nightmare_mode.get() && amount <= 100.0F) return false;
+
 		previousAttackingEntity = attacker;
-		if (hurtResistantTime > maxHurtResistantTime / 2)
+		boolean isNewHit = invulnerableTime <= hurtResistance / 2;
+		if (isNewHit)
 		{
-			if (amount <= lastDamage) return false;
-			lastDamage = amount;
-			flag = false;
-			damageEntity(source, amount - lastDamage);
+			invulnerableTime = hurtResistance;
+			lastHurt = amount;
+			actuallyHurt(source, amount);
 		}
 		else
 		{
-			lastDamage = amount;
-			hurtResistantTime = maxHurtResistantTime;
-			damageEntity(source, amount);
+			if (amount <= lastHurt) return false;
+			float damage = amount - lastHurt;
+			lastHurt = amount;
+			actuallyHurt(source, damage);
 		}
-		
+
+		if (attacker instanceof LivingEntity living)
+		{
+			setTarget(living);
+			setLastHurtByMob(living);
+			lastHurtByPlayer = living instanceof Player player ? player : null;
+		}
 		if (attacker != null)
-		{
-			if (attacker instanceof EntityLivingBase)
-			{
-				setAttackTarget((EntityLivingBase)attacker);
-				setRevengeTarget((EntityLivingBase)attacker);
-				
-				if (attacker instanceof EntityPlayer)
-					attackingPlayer = (EntityPlayer)attacker;
-				else
-					attackingPlayer = null;
-			}
-			
-			recentlyHit = 200;
-			
-			if (flag)
-			{
-				double d0, d1 = attacker.posX - posX;
-				world.setEntityState(this, (byte)2);
-				
-				for (d0 = attacker.posZ - posZ; d1 * d1 + d0 * d0 < 1.0E-4D; d0 = (Math.random() - Math.random()) * 0.01D)
-					d1 = (Math.random() - Math.random()) * 0.01D;
-				attackedAtYaw = (float)(Math.atan2(d0, d1) * 180.0D / Math.PI) - rotationYaw;
-				knockBack(attacker, amount, d1, d0);
-			}
-		}
-		else
-			attackedAtYaw = (float)((int)(Math.random() * 2.0D) * 180);
+			lastHurtByPlayerTime = 200;
+		if (isNewHit)
+			level().broadcastDamageEvent(this, source);
 
-		if (!isEntityAlive())
-		{
-			if (flag)
-			{
-				shakeCamera(getSoundVolume(), 0.25F, 100);
-				playSound(getDeathSound(), getSoundVolume(), getSoundPitch());
-			}
-			onDeath(source);
-		}
-		else if (flag)
+		if (!isAlive())
+			die(source);
+		else if (isNewHit)
 			playHurtSound(source);
-
-		attackedAtYaw = 0.0F;
 		return true;
 	}
-	
-	@Override
-	protected float applyArmorCalculations(DamageSource source, float damage)
-	{
-		this.damageArmor(damage);
-		damage = CombatRules.getDamageAfterAbsorb(damage, (float)this.getTotalArmorValue(), (float)this.getEntityAttribute(SharedMonsterAttributes.ARMOR_TOUGHNESS).getAttributeValue());
-		return damage;
-	}
-	
-	@Override
-	protected void damageEntity(DamageSource source, float damage)
-	{
-		if (!this.isEntityInvulnerable(source))
-		{
-			damage = (float) Math.min(ForgeHooks.onLivingHurt(this, source, damage), Double.MAX_VALUE);
-			if (damage <= 0.0F)
-			{
-				previousDamage = 0.0D;
-				return;
-			}
-			
-			damage = applyPotionDamageCalculations(source, damage);	
-			previousDamage = damage;
-			
-			float f = damage;
-			damage = Math.max(damage - getAbsorptionAmount(), 0.0F);
-			
-			setAbsorptionAmount(getAbsorptionAmount() - (f - damage));
-			damage = (float) Math.min(ForgeHooks.onLivingDamage(this, source, damage), Double.MAX_VALUE);
 
-			if (damage > 0.0F)
-			{
-				getCombatTracker().trackDamage(source, getHealth(), damage);
-				getEntityAttribute(HEALTH).setBaseValue(getTrueHealth() - damage);
-				setAbsorptionAmount(getAbsorptionAmount() - damage);
-			}
-			
-			if (isServerWorld() && ticksTalked == 0L)
-				world.playerEntities.forEach(player -> onQuote(player, source.getTrueSource() == null || !(source.getTrueSource() instanceof EntityPlayer) ? 3 : 2, previousDamage >= 5000000.0D ? 3 : previousDamage >= 750000.0D ? 2 : previousDamage > 100.0D ? 1 : 0));
+	@Override
+	protected void actuallyHurt(DamageSource source, float damage)
+	{
+		if (isInvulnerableTo(source)) return;
+
+		damage = ForgeHooks.onLivingHurt(this, source, damage);
+		if (damage <= 0.0F)
+		{
+			previousDamage = 0.0D;
+			return;
+		}
+
+		damage = getDamageAfterMagicAbsorb(source, damage);
+		previousDamage = damage;
+		float absorbed = Math.min(damage, getAbsorptionAmount());
+		setAbsorptionAmount(getAbsorptionAmount() - absorbed);
+		damage = ForgeHooks.onLivingDamage(this, source, damage - absorbed);
+		if (damage > 0.0F)
+		{
+			getCombatTracker().recordDamage(source, damage);
+			getAttribute(EntityRegistry.HEALTH.get()).setBaseValue(getTrueHealth() - damage);
+		}
+
+		if (ticksTalked == 0L)
+		{
+			int index = source.getEntity() instanceof Player ? 2 : 3;
+			int subIndex = previousDamage >= 5000000.0D ? 3 : previousDamage >= 750000.0D ? 2 : previousDamage > 100.0D ? 1 : 0;
+			level().players().forEach(player -> onQuote(player, index, subIndex));
 		}
 	}
 
+	/**Titans are immune to the kill command*/
 	@Override
-	public void onKillCommand()
+	public void kill()
 	{
-		if (isEntityAlive()) return;
-		playSound(getDeathSound(), getSoundVolume(), getSoundPitch());
-		setDead();
+		if (!isAlive())
+			discard();
 	}
-	
+
+	/**Titans can only be removed from the world by killing them*/
 	@Override
-	public void setDead()
+	public void remove(RemovalReason reason)
 	{
-		if (world.isRemote)
-			super.setDead();
-		if (isEntityAlive()) return;
-		else if (deathTicks > 0)
+		if (reason.shouldDestroy() && level() instanceof ServerLevel level)
 		{
-			world.playerEntities.forEach(player -> onQuote(player, 10, 0));
-			world.newExplosion(this, posX, posY + 3.0D, posZ, 0.0F, false, false);
+			if (isAlive() || deathTicks <= 0) return;
+			level.players().forEach(player -> onQuote(player, 10, 0));
+			level.explode(this, getX(), getY() + 3.0D, getZ(), 0.0F, Level.ExplosionInteraction.NONE);
 			dropLoot();
-			
-			super.setDead();
+			MobChunkLoader.stopLoading(this);
 		}
+		super.remove(reason);
 	}
 
 	@Override
-	public boolean attackEntityAsMob(Entity victim)
+	public boolean doHurtTarget(Entity victim)
 	{
 		attackChoosenEntity(victim, (float) getAttackDamage(), 1, false);
-		getLookHelper().setLookPositionWithEntity(victim, 180.0F, getVerticalFaceSpeed());
+		getLookControl().setLookAt(victim, 180.0F, getMaxHeadXRot());
 		return true;
 	}
 
 	@Override
-	public boolean isEntityInvulnerable(DamageSource source)
+	public boolean isInvulnerableTo(DamageSource source)
 	{
-		return source.damageType.equals("titan_damage") ? false : (ConfigMain.tab_other.enable_nightmare_mode ? (source.canHarmInCreative() || source.isExplosion() || source.isMagicDamage() || source.isProjectile()) : false)  || source.isDamageAbsolute() || source.isFireDamage() || source.damageType.equals("cactus") || source.damageType.equals("anvil") || source.damageType.equals("fallingBlock") || super.isEntityInvulnerable(source);
+		if (DamageSources.isTitanDamage(source)) return false;
+		if (ConfigMain.tab_other.enable_nightmare_mode.get() && (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(DamageTypeTags.IS_EXPLOSION) || source.is(DamageTypeTags.WITCH_RESISTANT_TO) || source.is(DamageTypeTags.IS_PROJECTILE))) return true;
+		return source.is(DamageTypeTags.BYPASSES_EFFECTS) || source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypes.CACTUS) || source.is(DamageTypes.FALLING_ANVIL) || source.is(DamageTypes.FALLING_BLOCK) || super.isInvulnerableTo(source);
 	}
 
-	
-
 	@Override
-	public float getEyeHeight()
+	protected float getStandingEyeHeight(Pose pose, EntityDimensions dimensions)
 	{
 		return getSizeMultiplier();
 	}
-	
-	@Override
-	public boolean canBePushed()
-	{
-		return false;
-	}
 
 	@Override
-	public int getMaxSpawnedInChunk()
-	{
-		return 1;
-	}
+	public boolean isPickable() {return false;}
 
 	@Override
-	public boolean isNoDespawnRequired()
-	{
-		return true;
-	}
+	public boolean isPushable() {return false;}
 
 	@Override
-	public boolean isPotionApplicable(PotionEffect p_70687_1_)
-	{
-		return false;
-	}
+	public boolean canChangeDimensions() {return false;}
 
 	@Override
-	public boolean getCanSpawnHere()
-	{
-		return world.getDifficulty() != EnumDifficulty.PEACEFUL;
-	}
+	public void makeStuckInBlock(BlockState state, Vec3 speed) {}
 
 	@Override
-	@SideOnly(Side.CLIENT)
-	public boolean canRenderOnFire()
-	{
-		return false;
-	}
+	public int getMaxSpawnClusterSize() {return 1;}
 
 	@Override
-	@SideOnly(Side.CLIENT)
-	public boolean isInRangeToRenderDist(double distance)
-	{
-		return true;
-	}
+	public boolean requiresCustomPersistence() {return true;}
 
 	@Override
-	public EnumCreatureAttribute getCreatureAttribute()
-	{
-		return EnumCreatureAttribute.UNDEFINED;
-	}
-	
+	public boolean canBeAffected(MobEffectInstance effect) {return false;}
+
 	@Override
-	public World getWorld()
-	{
-		return world;
-	}
+	public boolean displayFireAnimation() {return false;}
+
+	@Override
+	public boolean shouldRenderAtSqrDistance(double distance) {return true;}
 }

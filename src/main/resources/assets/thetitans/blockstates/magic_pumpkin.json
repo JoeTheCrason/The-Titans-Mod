@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:magic_pumpkin" }	}
+		"": { "model": "thetitans:block/magic_pumpkin" }	}
 }

@@ -1,4 +1,4 @@
-# The Titans Mod Version 0.6 - 1.12.2 
+# The Titans Mod Version 0.6 - 1.20.1 
 Hi
 
 ## Dependencies
@@ -10,24 +10,22 @@ You can report any of these in the Issues tab, and/or place your questions and s
 ## How To Get The Mod
 Head to the releases tab on the right and grab the version of the mod you want (When any are available).
 
-## How To Setup (Eclipse)
-- Requires MrbtUtil-3.0.jar in libs folder (Create the folder in your project folder if it doesn't exist)
-  - To get a copy of the jar, head to https://github.com/Mrbt0907/Minecraft-Adventures-Core and build that project for the jar file
-- run "gradlew setupDecompWorkspace eclipse"
+## Requirements
+- Minecraft 1.20.1
+- Forge 47 or newer for 1.20.1
 
-*If you encounter any other issues with the project, try reading https://github.com/quat1024/modern-forge-1.12-template?tab=readme-ov-file#common-problems*
+The parts of MrbtUtil that this mod uses are now included in the source (net.mrbt0907.thetitans.util), so MrbtUtil-3.0.jar is no longer needed in the libs folder.
+
+## How To Setup (Eclipse / IntelliJ)
+- Requires Java 17 (Gradle downloads it if it is not installed)
+- Eclipse: run "gradlew genEclipseRuns eclipse" and import the project
+- IntelliJ: open the project folder, then run "gradlew genIntellijRuns"
+- To test the mod without an IDE, run "gradlew runClient" or "gradlew runServer"
 
 ## How To Build
-- Requires MrbtUtil-3.0.jar in libs folder (Create the folder in your project folder if it doesn't exist)
-  - To get a copy of the jar, head to https://github.com/Mrbt0907/Minecraft-Adventures-Core and build that project for the jar file
 - run "gradlew build"
-- Locate the resulting file in build/libs
-- Extract the contents of the jar file preferably in a separate folder
-- Locate the file mixin.refmap.json and open it
-- Change all instances of "net/mrbt0907/util/mixin/injection" to "net/mrbt0907/thetitans/util/mixin/injection" and save
-- Zip up all the contents again into the .zip format
-- Rename the file extension .zip to .jar
-  
+- Locate the resulting file in build/libs. The jar is ready to use and does not need any changes
+
 ## Supported Mods
 There is currently no additional support for any mods at this time for this version
 

@@ -1,13 +1,11 @@
 package net.mrbt0907.thetitans.items;
 
-import net.minecraft.item.ItemPickaxe;
-import net.mrbt0907.thetitans.TheTitans;
+import net.minecraft.world.item.PickaxeItem;
 
-public class BasePickaxe extends ItemPickaxe 
+public class BasePickaxe extends PickaxeItem
 {
-	public BasePickaxe(ItemMaterial material) 
+	public BasePickaxe(ItemMaterial material, Properties properties)
 	{
-		super(material.getToolMaterial());
-		this.setCreativeTab(TheTitans.TAB_TOOLS);
+		super(material, 1, -2.8F, properties);
 	}
 }

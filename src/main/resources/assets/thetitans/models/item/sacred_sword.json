@@ -1,6 +1,6 @@
 {
 	"parent": "item/handheld",
 	"textures": {
-		"layer0": "thetitans:items/sacred_sword"
+		"layer0": "thetitans:item/sacred_sword"
 	}
 }

@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:corminium" }	}
+		"": { "model": "thetitans:block/corminium" }	}
 }

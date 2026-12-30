@@ -1,35 +1,33 @@
 package net.mrbt0907.thetitans.client.entity.renders;
 
-import org.lwjgl.opengl.GL11;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
-import net.minecraft.client.model.ModelBase;
-import net.minecraft.client.renderer.culling.ICamera;
-import net.minecraft.client.renderer.entity.RenderLiving;
-import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
 import net.mrbt0907.thetitans.entity.titan.EntityTitan;
 
-public abstract class RenderTitan<T extends EntityTitan> extends RenderLiving<T>
+public abstract class RenderTitan<T extends EntityTitan, M extends EntityModel<T>> extends MobRenderer<T, M>
 {
-	public RenderTitan(RenderManager rendermanagerIn, ModelBase modelbaseIn, float shadowsizeIn)
+	protected RenderTitan(EntityRendererProvider.Context context, M model)
 	{
-		super(rendermanagerIn, modelbaseIn, shadowsizeIn);
+		super(context, model, 0.0F);
 	}
-	
+
 	@Override
-	public boolean shouldRender(T titan, ICamera camera, double camX, double camY, double camZ)
+	public boolean shouldRender(T titan, Frustum frustum, double camX, double camY, double camZ)
 	{
 		return true;
 	}
-	
-	public abstract boolean shouldSpecialRender(T titan);
-	
+
 	@Override
-	protected void preRenderCallback(T titan, float partialTickTime)
+	protected void scale(T titan, PoseStack stack, float partialTick)
 	{
-		float f1 = titan.getRenderSizeMultiplier();
-		GL11.glScalef(f1, f1, f1);
-		shadowSize = 0.0F;
-		GL11.glRotatef(45F, 1F, 0, 0);
-		GL11.glTranslated(0, 0.75F, 0.325F);
+		float size = titan.getSizeMultiplier();
+		stack.scale(size, size, size);
+		stack.mulPose(Axis.XP.rotationDegrees(45.0F));
+		stack.translate(0.0F, 0.75F, 0.325F);
 	}
 }

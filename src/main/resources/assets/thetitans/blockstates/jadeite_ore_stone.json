@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:jadeite_ore_stone" }	}
+		"": { "model": "thetitans:block/jadeite_ore_stone" }	}
 }

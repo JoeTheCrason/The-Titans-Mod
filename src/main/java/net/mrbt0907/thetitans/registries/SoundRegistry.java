@@ -1,16 +1,22 @@
 package net.mrbt0907.thetitans.registries;
 
 import java.util.HashMap;
+import java.util.Map;
 
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.SoundEvent;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 import net.mrbt0907.thetitans.TheTitans;
 
-public class SoundRegistry {
-	private static HashMap<String, SoundEvent> soundEvents = new HashMap<String, SoundEvent>();
+public class SoundRegistry
+{
+	public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, TheTitans.MODID);
+	private static final Map<String, RegistryObject<SoundEvent>> SOUND_EVENTS = new HashMap<>();
 
-	public static void init() {
+	static
+	{
 		register("funny.explosion");
 		register("evilgolem.punch");
 		register("bigzombie.living");
@@ -126,16 +132,16 @@ public class SoundRegistry {
 		register("executor.dragon.flap");
 	}
 
-	public static void register(String soundPath)
+	private static void register(String soundPath)
 	{
-		ResourceLocation resLoc = new ResourceLocation(TheTitans.MODID, soundPath);
-		SoundEvent event = new SoundEvent(resLoc).setRegistryName(resLoc);
-		ForgeRegistries.SOUND_EVENTS.register(event);
-		soundEvents.put(soundPath, event);
+		SOUND_EVENTS.put(soundPath, SOUNDS.register(soundPath, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(TheTitans.MODID, soundPath))));
 	}
 
 	public static SoundEvent get(String soundPath)
 	{
-		return soundEvents.get(soundPath);
+		RegistryObject<SoundEvent> sound = SOUND_EVENTS.get(soundPath);
+		if (sound == null)
+			throw new IllegalArgumentException("Unknown sound " + soundPath);
+		return sound.get();
 	}
 }

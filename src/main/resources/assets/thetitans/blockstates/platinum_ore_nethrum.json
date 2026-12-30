@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:platinum_ore_nethrum" }	}
+		"": { "model": "thetitans:block/platinum_ore_nethrum" }	}
 }

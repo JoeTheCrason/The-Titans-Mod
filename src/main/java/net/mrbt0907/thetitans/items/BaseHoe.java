@@ -1,12 +1,12 @@
 package net.mrbt0907.thetitans.items;
 
-import net.minecraft.item.ItemHoe;
-import net.mrbt0907.thetitans.TheTitans;
+import net.minecraft.world.item.HoeItem;
 
-public class BaseHoe extends ItemHoe {
-	public BaseHoe(ItemMaterial material) 
+public class BaseHoe extends HoeItem
+{
+	public BaseHoe(ItemMaterial material, Properties properties)
 	{
-		super(material.getToolMaterial());
-		this.setCreativeTab(TheTitans.TAB_TOOLS);
+		// Hoes always deal the damage of a bare hand
+		super(material, (int) -material.getAttackDamageBonus(), 0.0F, properties);
 	}
 }

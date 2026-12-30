@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "thetitans:demontium_ore_stone",
+    "thetitans:demontium_ore_end_stone",
+    "thetitans:demontium_ore_netherrack",
+    "thetitans:demontium_ore_obsidian",
+    "thetitans:demontium_ore_bedrock",
+    "thetitans:demontium_ore_adminium"
+  ]
+}

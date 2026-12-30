@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "# #",
+    "# #"
+  ],
+  "key": {
+    "#": {
+      "item": "thetitans:harcadium"
+    }
+  },
+  "result": {
+    "item": "thetitans:harcadium_boots"
+  }
+}

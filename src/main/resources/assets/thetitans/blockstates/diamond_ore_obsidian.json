@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:diamond_ore_obsidian" }	}
+		"": { "model": "thetitans:block/diamond_ore_obsidian" }	}
 }

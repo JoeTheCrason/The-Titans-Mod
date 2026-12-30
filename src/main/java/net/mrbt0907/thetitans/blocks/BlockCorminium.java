@@ -1,15 +1,14 @@
 package net.mrbt0907.thetitans.blocks;
 
-import net.mrbt0907.thetitans.TheTitans;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.material.MapColor;
 
-public class BlockCorminium extends BaseBlock
-{ 
+/**An unbreakable block*/
+public class BlockCorminium extends Block
+{
 	public BlockCorminium()
 	{
-		super();
-		setBlockUnbreakable();
-		setCreativeTab(TheTitans.TAB_BLOCKS);
+		super(Properties.of().mapColor(MapColor.STONE).sound(SoundType.STONE).strength(-1.0F, Float.MAX_VALUE * 0.08F).noLootTable());
 	}
 }
-
-

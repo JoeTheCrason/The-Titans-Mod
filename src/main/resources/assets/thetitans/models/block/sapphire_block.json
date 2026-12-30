@@ -1,6 +1,6 @@
 {
 	"parent":"block/cube_all",
 	"textures": {
-		"all": "thetitans:blocks/sapphire_block"
+		"all": "thetitans:block/sapphire_block"
 	}
 }

@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "thetitans:titan_damage_absolute",
+    "thetitans:gamma_bolt",
+    "thetitans:proto_titan_absolute",
+    "thetitans:proto_titan_omnipotent",
+    "thetitans:proto_titan_piercing",
+    "thetitans:lightning_bolt"
+  ]
+}

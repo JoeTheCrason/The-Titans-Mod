@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "thetitans:harcadium_ore_stone",
+    "thetitans:harcadium_ore_end_stone",
+    "thetitans:harcadium_ore_netherrack",
+    "thetitans:harcadium_ore_obsidian",
+    "thetitans:harcadium_ore_bedrock",
+    "thetitans:harcadium_ore_adminium"
+  ]
+}

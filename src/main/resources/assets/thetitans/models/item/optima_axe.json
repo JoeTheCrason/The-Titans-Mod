@@ -1,6 +1,6 @@
 {
 	"parent": "item/handheld",
 	"textures": {
-		"layer0": "thetitans:items/optima_axe"
+		"layer0": "thetitans:item/optima_axe"
 	}
 }
