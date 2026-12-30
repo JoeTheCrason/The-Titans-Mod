@@ -1,6 +1,6 @@
 {
 	"parent":"block/cube_all",
 	"textures": {
-		"all": "thetitans:blocks/pleasantbladecrop"
+		"all": "thetitans:block/pleasantbladecrop"
 	}
 }

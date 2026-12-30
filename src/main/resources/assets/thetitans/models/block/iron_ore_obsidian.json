@@ -1,7 +1,7 @@
 {
 	"parent":"thetitans:block/ore_block",
 	"textures": {
-		"base": "blocks/obsidian",
-		"overlay": "thetitans:blocks/iron"
+		"base": "block/obsidian",
+		"overlay": "thetitans:block/iron"
 	}
 }

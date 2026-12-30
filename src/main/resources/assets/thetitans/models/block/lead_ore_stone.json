@@ -1,7 +1,7 @@
 {
 	"parent":"thetitans:block/ore_block",
 	"textures": {
-		"base": "blocks/stone",
-		"overlay": "thetitans:blocks/lead"
+		"base": "block/stone",
+		"overlay": "thetitans:block/lead"
 	}
 }

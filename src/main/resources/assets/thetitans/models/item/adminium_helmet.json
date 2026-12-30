@@ -1,6 +1,6 @@
 {
 	"parent": "item/handheld",
 	"textures": {
-		"layer0": "thetitans:items/adminium_helmet"
+		"layer0": "thetitans:item/adminium_helmet"
 	}
 }

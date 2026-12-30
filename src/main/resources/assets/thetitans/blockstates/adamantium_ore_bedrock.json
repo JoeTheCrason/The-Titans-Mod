@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:adamantium_ore_bedrock" }	}
+		"": { "model": "thetitans:block/adamantium_ore_bedrock" }	}
 }

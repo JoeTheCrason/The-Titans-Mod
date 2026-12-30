@@ -1,98 +1,71 @@
 package net.mrbt0907.thetitans.client.keybind;
 
-import net.minecraft.client.Minecraft;
-import net.minecraftforge.client.event.MouseEvent;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.InputEvent;
-import net.minecraftforge.fml.common.gameevent.InputEvent.KeyInputEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.mrbt0907.thetitans.TheTitans;
 
+/**Handles the ability keys. The abilities themselves are not implemented yet*/
 public class InputHandler
 {
-	private static final Minecraft MC = Minecraft.getMinecraft();
-	private static boolean alternateMode;
+	private static final int HOLD_TIME = 20;
 	private static long abilityTicks;
 	private static long altAbilityTicks;
 	private static long specialAbilityTicks;
-	
+
 	@SubscribeEvent
-	public static void onKeyInput(InputEvent event)
+	public static void onInputTick(TickEvent.ClientTickEvent event)
 	{
-		onInput();
-	}
-	
-	@SubscribeEvent
-    public static void onMouseInput(MouseEvent event)
-	{
-		onInput();
-	}
-	
-	private static void onInput()
-	{
-		alternateMode = Keybinds.KEY_ABILITY.getKeyCode() == Keybinds.KEY_SPECIAL_ABILITY.getKeyCode();
-		if (Keybinds.KEY_ABILITY.isPressed())
+		if (event.phase != TickEvent.Phase.START) return;
+		while (Keybinds.KEY_ABILITY.consumeClick())
 			abilityTicks = 1;
-		if (Keybinds.KEY_ALT_ABILITY.isPressed())
+		while (Keybinds.KEY_ALT_ABILITY.consumeClick())
 			altAbilityTicks = 1;
-		if (Keybinds.KEY_SPECIAL_ABILITY.isPressed())
+		while (Keybinds.KEY_SPECIAL_ABILITY.consumeClick())
 			specialAbilityTicks = 1;
-	}
-	
-	public static void onInputTick()
-	{
-		if (alternateMode)
+
+		// When both abilities share a key, holding the key uses the special ability instead
+		if (Keybinds.KEY_ABILITY.getKey().equals(Keybinds.KEY_SPECIAL_ABILITY.getKey()))
 		{
 			if (specialAbilityTicks > 0)
 			{
-				if (Keybinds.KEY_ABILITY.isKeyDown())
-				{
+				if (Keybinds.KEY_ABILITY.isDown())
 					specialAbilityTicks++;
+				else if (specialAbilityTicks < HOLD_TIME)
+				{
+					specialAbilityTicks = 0;
+					onAbilityPressed();
 				}
 				else
-				{
-					if (specialAbilityTicks < 20)
-					{
-						onAbilityPressed();
-						specialAbilityTicks = 0;
-					}
-					else
-						onSpecialAbilityPressed();
-				}
+					onSpecialAbilityPressed();
 			}
 		}
 		else
 		{
-			if (abilityTicks > 0 && !Keybinds.KEY_ABILITY.isKeyDown())
-			{
+			if (abilityTicks > 0 && !Keybinds.KEY_ABILITY.isDown())
 				onAbilityPressed();
-			}
-			if (specialAbilityTicks > 0 && !Keybinds.KEY_SPECIAL_ABILITY.isKeyDown())
-			{
+			if (specialAbilityTicks > 0 && !Keybinds.KEY_SPECIAL_ABILITY.isDown())
 				onSpecialAbilityPressed();
-			}
 		}
-		
-		if (altAbilityTicks > 0 && !Keybinds.KEY_ALT_ABILITY.isKeyDown())
-		{
+
+		if (altAbilityTicks > 0 && !Keybinds.KEY_ALT_ABILITY.isDown())
 			onAltAbilityPressed();
-		}
 	}
-	
+
 	public static void onAbilityPressed()
 	{
 		abilityTicks = 0;
-		TheTitans.info("Did Ability!");
+		TheTitans.debug("Did Ability!");
 	}
-	
+
 	public static void onAltAbilityPressed()
 	{
 		altAbilityTicks = 0;
-		TheTitans.info("Did Alt Ability!");
+		TheTitans.debug("Did Alt Ability!");
 	}
-	
+
 	public static void onSpecialAbilityPressed()
 	{
 		specialAbilityTicks = 0;
-		TheTitans.info("Did Special Ability!");
+		TheTitans.debug("Did Special Ability!");
 	}
 }

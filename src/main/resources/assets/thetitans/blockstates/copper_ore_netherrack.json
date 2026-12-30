@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:copper_ore_netherrack" }	}
+		"": { "model": "thetitans:block/copper_ore_netherrack" }	}
 }

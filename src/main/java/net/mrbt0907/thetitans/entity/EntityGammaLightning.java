@@ -1,67 +1,81 @@
 package net.mrbt0907.thetitans.entity;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import net.minecraft.block.material.Material;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.effect.EntityLightningBolt;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Blocks;
-import net.minecraft.init.SoundEvents;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.datasync.DataParameter;
-import net.minecraft.network.datasync.DataSerializers;
-import net.minecraft.network.datasync.EntityDataManager;
-import net.minecraft.util.SoundCategory;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.mrbt0907.thetitans.client.ClientHooks;
 import net.mrbt0907.thetitans.entity.titan.EntityTitan;
+import net.mrbt0907.thetitans.registries.EntityRegistry;
 import net.mrbt0907.thetitans.registries.ItemRegistry;
 import net.mrbt0907.thetitans.util.DamageSources;
-import net.mrbt0907.util.mixin.CameraHandler;
-import net.mrbt0907.util.util.math.Maths;
 
-public class EntityGammaLightning extends EntityLightningBolt
+public class EntityGammaLightning extends LightningBolt
 {
-	private static final DataParameter<Float> COLOR_RED = EntityDataManager.<Float>createKey(EntityGammaLightning.class, DataSerializers.FLOAT);
-	private static final DataParameter<Float> COLOR_GREEN = EntityDataManager.<Float>createKey(EntityGammaLightning.class, DataSerializers.FLOAT);
-	private static final DataParameter<Float> COLOR_BLUE = EntityDataManager.<Float>createKey(EntityGammaLightning.class, DataSerializers.FLOAT);
-	private final float colorRed;
-	private final float colorGreen;
-	private final float colorBlue;
-	
-	public EntityGammaLightning(World world)
+	private static final EntityDataAccessor<Float> COLOR_RED = SynchedEntityData.defineId(EntityGammaLightning.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> COLOR_GREEN = SynchedEntityData.defineId(EntityGammaLightning.class, EntityDataSerializers.FLOAT);
+	private static final EntityDataAccessor<Float> COLOR_BLUE = SynchedEntityData.defineId(EntityGammaLightning.class, EntityDataSerializers.FLOAT);
+	private int lightningState = 2;
+	private int boltLivingTime;
+	private boolean effectOnly;
+
+	public EntityGammaLightning(EntityType<? extends EntityGammaLightning> type, Level level)
 	{
-		this(world, 0, 0, 0, false, 0F, 0F, 0F);
+		super(type, level);
+		boltLivingTime = random.nextInt(3) + 1;
+		if (level.isClientSide)
+			ClientHooks.shakeCamera(getShakeStrength());
 	}
-	
-	public EntityGammaLightning(World world, double x, double y, double z, boolean effectOnlyIn, float r, float g, float b)
+
+	public EntityGammaLightning(Level level, double x, double y, double z, boolean effectOnly, float red, float green, float blue)
 	{
-		super(world, x, y, z, effectOnlyIn);
-		colorRed = r;
-		colorGreen = g;
-		colorBlue = b;
-		
-		if (world.isRemote)
-			CameraHandler.shakeCamera(0.25F);
+		this(EntityRegistry.GAMMA_LIGHTNING.get(), level);
+		moveTo(x, y, z);
+		setVisualOnly(effectOnly);
+		entityData.set(COLOR_RED, red);
+		entityData.set(COLOR_GREEN, green);
+		entityData.set(COLOR_BLUE, blue);
 	}
-	
-	protected void entityInit()
-	{
-		getDataManager().register(COLOR_RED, Float.valueOf(colorRed));
-		getDataManager().register(COLOR_GREEN, Float.valueOf(colorGreen));
-		getDataManager().register(COLOR_BLUE, Float.valueOf(colorBlue));
-	}
-	
+
 	@Override
-	public void onUpdate()
+	protected void defineSynchedData()
 	{
-		if (lightningState == 2)
+		super.defineSynchedData();
+		entityData.define(COLOR_RED, 0.0F);
+		entityData.define(COLOR_GREEN, 0.0F);
+		entityData.define(COLOR_BLUE, 0.0F);
+	}
+
+	@Override
+	public void setVisualOnly(boolean visualOnly)
+	{
+		super.setVisualOnly(visualOnly);
+		effectOnly = visualOnly;
+	}
+
+	/**Replaces the behavior of vanilla lightning*/
+	@Override
+	public void tick()
+	{
+		baseTick();
+		if (lightningState == 2 && !level().isClientSide)
 		{
-			world.playSound((EntityPlayer)null, posX, posY, posZ, SoundEvents.ENTITY_LIGHTNING_THUNDER, SoundCategory.WEATHER, 10000.0F, 0.5F + rand.nextFloat() * 0.3F);
-			world.playSound((EntityPlayer)null, posX, posY, posZ, SoundEvents.ENTITY_LIGHTNING_IMPACT, SoundCategory.WEATHER, 2.0F, 0.5F + rand.nextFloat() * 0.2F);
+			level().playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 10000.0F, 0.5F + random.nextFloat() * 0.3F);
+			level().playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.WEATHER, 2.0F, 0.5F + random.nextFloat() * 0.2F);
 		}
 
 		--lightningState;
@@ -69,92 +83,88 @@ public class EntityGammaLightning extends EntityLightningBolt
 		{
 			if (boltLivingTime == 0)
 			{
-				if (!world.isRemote)
-					onImpactA();
-				setDead();
+				if (level() instanceof ServerLevel level && !effectOnly)
+					onImpactA(level);
+				discard();
 			}
-			else if (lightningState < -rand.nextInt(10))
+			else if (lightningState < -random.nextInt(10))
 			{
 				--boltLivingTime;
 				lightningState = 1;
-
-				if (!effectOnly && !world.isRemote)
-				{
-					boltVertex = rand.nextLong();
-					BlockPos blockpos = new BlockPos(this);
-
-					if (world.getGameRules().getBoolean("doFireTick") && world.getBlockState(blockpos).getMaterial() == Material.AIR && Blocks.FIRE.canPlaceBlockAt(world, blockpos))
-						world.setBlockState(blockpos, Blocks.FIRE.getDefaultState());
-				}
+				seed = random.nextLong();
+				if (!effectOnly && level() instanceof ServerLevel level && level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK))
+					placeFire(level, blockPosition());
 			}
 		}
 
 		if (lightningState >= 0)
 		{
-			if (world.isRemote)
-				world.setLastLightningBolt(2);
+			if (level().isClientSide)
+				level().setSkyFlashTime(2);
 			else if (!effectOnly)
-			{
-				List<Entity> list = new ArrayList<Entity>(world.loadedEntityList);
-				onImpactB(list);
-			}
+				onImpactB((ServerLevel) level());
 		}
 	}
-	
-	protected void onImpactA()
+
+	/**Runs once before the lightning disappears*/
+	protected void onImpactA(ServerLevel level)
 	{
-		if (!world.getGameRules().getBoolean("doFireTick"))
-			return;
-		BlockPos position = getPosition();
-		BlockPos pos;
-		IBlockState state;
-		
-		if (world.getBlockState(position).getMaterial() == Material.AIR && Blocks.FIRE.canPlaceBlockAt(world, position))
-			world.setBlockState(position, Blocks.FIRE.getDefaultState());
-		
-		for (int i = 0, x, z; i < 16; ++i)
+		if (!level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK)) return;
+
+		placeFire(level, blockPosition());
+		for (int i = 0; i < 16; ++i)
 		{
-			x = (int) (posX + Maths.random(-6.0D, 6.0D));
-			z = (int) (posZ + Maths.random(-6.0D, 6.0D));
-			pos = new BlockPos(x, world.getHeight(x, z), z);
-			if (!world.isBlockLoaded(pos))
-				continue;
-			state = world.getBlockState(pos);
-			if (state.getMaterial() == Material.AIR && Blocks.FIRE.canPlaceBlockAt(world, pos))
-				world.setBlockState(pos, Blocks.FIRE.getDefaultState());
+			BlockPos pos = getSurface(level, 6.0D);
+			if (pos != null)
+				placeFire(level, pos);
 		}
 	}
-	
-	protected void onImpactB(List<Entity> list)
+
+	/**Runs every tick while the lightning is visible*/
+	protected void onImpactB(ServerLevel level)
 	{
-		boolean immune;
-		for (Entity target : list)
-			if (!target.isImmuneToFire() && target.getDistanceSq(this) < 100.0D)
-			{
-				immune = false;
-				if (target instanceof EntityPlayer)
-				{
-					EntityPlayer player = ((EntityPlayer)target);
-					if (player.inventory.hasItemStack(new ItemStack(ItemRegistry.ultimaBlade)) || player.inventory.hasItemStack(new ItemStack(ItemRegistry.optimaAxe)))
-						immune = true;
-				}
-				
-				immune = target instanceof EntityGammaLightning || target instanceof EntityTitan;
-				
-				if (!immune)
-				{
-					target.onStruckByLightning(this);
-					target.setFire(1000);
-					target.attackEntityFrom(DamageSources.GAMMA_BOLT, 200F);
-					target.hurtResistantTime = 0;
-				}
-			}
+		for (Entity target : level.getEntities(this, getBoundingBox().inflate(10.0D), target -> !target.fireImmune() && target.distanceToSqr(this) < 100.0D && !isImmune(target)))
+		{
+			strike(level, target);
+			target.setSecondsOnFire(1000);
+			target.hurt(DamageSources.gammaBolt(level), 200.0F);
+			target.invulnerableTime = 0;
+		}
 	}
-	
+
+	protected void strike(ServerLevel level, Entity target)
+	{
+		if (!ForgeEventFactory.onEntityStruckByLightning(target, this))
+			target.thunderHit(level, this);
+	}
+
+	protected static boolean isImmune(Entity target)
+	{
+		return target instanceof EntityGammaLightning || target instanceof EntityTitan
+			|| target instanceof Player player && (player.getInventory().contains(new ItemStack(ItemRegistry.ultimaBlade.get())) || player.getInventory().contains(new ItemStack(ItemRegistry.optimaAxe.get())));
+	}
+
+	/**Returns a random position on top of the surface around this lightning. Returns null when that position is not loaded*/
+	protected BlockPos getSurface(ServerLevel level, double radius)
+	{
+		BlockPos pos = BlockPos.containing(getX() + (random.nextDouble() * 2.0D - 1.0D) * radius, getY(), getZ() + (random.nextDouble() * 2.0D - 1.0D) * radius);
+		return level.isLoaded(pos) ? level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos) : null;
+	}
+
+	protected static void placeFire(ServerLevel level, BlockPos pos)
+	{
+		BlockState fire = BaseFireBlock.getState(level, pos);
+		if (level.getBlockState(pos).isAir() && fire.canSurvive(level, pos))
+			level.setBlockAndUpdate(pos, fire);
+	}
+
+	protected float getShakeStrength()
+	{
+		return 0.25F;
+	}
+
 	public float[] getColor()
 	{
-		EntityDataManager manager = getDataManager();
-		return new float[] {manager.get(COLOR_RED).floatValue(), manager.get(COLOR_GREEN).floatValue(), manager.get(COLOR_BLUE).floatValue()};
+		return new float[] {entityData.get(COLOR_RED), entityData.get(COLOR_GREEN), entityData.get(COLOR_BLUE)};
 	}
-	
 }

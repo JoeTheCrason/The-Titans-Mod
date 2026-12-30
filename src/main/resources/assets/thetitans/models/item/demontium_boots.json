@@ -1,6 +1,6 @@
 {
 	"parent": "item/handheld",
 	"textures": {
-		"layer0": "thetitans:items/demontium_boots"
+		"layer0": "thetitans:item/demontium_boots"
 	}
 }

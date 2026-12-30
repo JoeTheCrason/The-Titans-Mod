@@ -2,259 +2,198 @@ package net.mrbt0907.thetitans.registries;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
-import net.minecraft.block.Block;
-import net.minecraft.client.renderer.block.model.ModelResourceLocation;
-import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.inventory.EntityEquipmentSlot;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemBlock;
-import net.minecraft.item.ItemSword;
-import net.minecraftforge.client.model.ModelLoader;
-import net.minecraftforge.event.RegistryEvent;
-import net.minecraftforge.fml.common.FMLCommonHandler;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.oredict.OreDictionary;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.Tiers;
+import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.block.Block;
+import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.common.TierSortingRegistry;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 import net.mrbt0907.thetitans.TheTitans;
 import net.mrbt0907.thetitans.items.BaseArmor;
 import net.mrbt0907.thetitans.items.BaseAxe;
 import net.mrbt0907.thetitans.items.BaseHoe;
 import net.mrbt0907.thetitans.items.BasePickaxe;
 import net.mrbt0907.thetitans.items.BaseShovel;
-import net.mrbt0907.thetitans.items.BaseSword;
 import net.mrbt0907.thetitans.items.BaseTitanSword;
 import net.mrbt0907.thetitans.items.ItemMaterial;
 import net.mrbt0907.thetitans.items.ItemTeleporter;
 
-public class ItemRegistry 
+public class ItemRegistry
 {
-	private static RegistryEvent.Register<Item> registry;
-	private static final List<Block> item_blocks = new ArrayList<Block>();
+	public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, TheTitans.MODID);
+	public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, TheTitans.MODID);
 
-	public static final ItemMaterial armorMaterialAdminium = new ItemMaterial("adminium", 100000000, 100000, 100000, 100000, 100000, 0.0F, 60, null);
-	public static final ItemMaterial armorMaterialVoid = new ItemMaterial("void", 100000, 11, 17, 13, 9, 0.0F, 50, null);
-	public static final ItemMaterial armorMaterialHellsite = new ItemMaterial("hellsite", 50000, 10, 15, 12, 9, 0.0F, 40, null);
-	public static final ItemMaterial armorMaterialHarcadium = new ItemMaterial("harcadium", 20000, 9, 13, 10, 8, 0.0F, 30, null);
-	public static final ItemMaterial armorMaterialDemontium = new ItemMaterial("demontium", 20000, 9, 13, 10, 8, 0.0F, 30, null);
-	public static final ItemMaterial toolMaterialOmni = new ItemMaterial("omni", Integer.MAX_VALUE, Integer.MAX_VALUE, Float.MAX_VALUE, 10000000.0F, 256);
-	public static final ItemMaterial toolMaterialAdamantium = new ItemMaterial("adamantium", Integer.MAX_VALUE - 1, Integer.MAX_VALUE, 100000000000000.0F, 2500000.0F, 100);
-	public static final ItemMaterial toolMaterialAdminium = new ItemMaterial("adminium", Integer.MAX_VALUE - 2, 1000000000, 1000000000.0F, 999996.0F, 60);
-	public static final ItemMaterial toolMaterialVoid = new ItemMaterial("void", Integer.MAX_VALUE - 25, 5000000, 4800.0F, 249996.0F, 50);
-	public static final ItemMaterial toolMaterialTitanus = new ItemMaterial("titanus", 20, 5000000, 4800.0F, 119996.0F, 50);
-	public static final ItemMaterial toolMaterialHellsite = new ItemMaterial("hellsite", 19, 225000, 960.0F, 34996.0F, 40);
-	public static final ItemMaterial toolMaterialHarcadium = new ItemMaterial("harcadium", 17, 75000, 120.0F, 14996.0F, 30);
-	
-	public static final Item ultimaBlade = new BaseTitanSword(toolMaterialOmni);
-	public static final Item optimaAxe = new BaseTitanSword(toolMaterialOmni);
-	public static final Item adamantiumSword = new BaseTitanSword(toolMaterialAdamantium);
-	public static final Item demontiumIngot = new Item();
-	public static final Item harcadium = new Item();
-	public static final Item harcadiumNugget = new Item();
-	public static final Item harcadiumWafer = new Item();
-	public static final Item harcadiumWaflet = new Item();
-	public static final Item hellsite = new Item();
-	public static final Item voidItem = new Item();
-	public static final Item adamantium = new Item();
-	public static Item[] harcadiumTools;
-	public static final Item harcadiumArrow = new Item();
-	public static final Item harcadiumBow = new Item();
-	public static Item[] hellsiteTools;
-	public static Item[] voidTools;
-	public static final Item voidArrow = new Item();
-	public static final Item voidBow = new Item();
-	public static Item[] adminiumTools;
-	
-	public static Item[] demontiumArmorSet;
-	public static Item[] harcadiumArmorSet;
-	public static Item[] hellsiteArmorSet;
-	public static Item[] voidArmorSet;
-	public static Item[] adminiumArmorSet;
-	
-	public static final Item diamondString = new Item();
-	public static final Item growthSerum = new Item();
-	public static final Item teleporter = new ItemTeleporter();
-	public static final Item teleporter2 = new Item();
-	public static final Item goodTurret = new Item();
-	public static final Item goodTurret2 = new Item();
-	public static final Item goodTurret3 = new Item();
-	public static final Item goldenPotatoe = new Item();
-	public static final Item goldenBread = new Item();
-	public static final Item goldenCookie = new Item();
-	public static final Item goldenMelon = new Item();
-	public static final Item goldenPumpkinPie = new Item();
-	public static final Item diamondApple = new Item();
-	public static final Item diamondPotatoe = new Item();
-	public static final Item diamondBread = new Item();
-	public static final Item diamondCookie = new Item();
-	public static final Item diamondMelon = new Item();
-	public static final Item diamondPumpkinPie = new Item();
-	public static final Item pleasantBladeSeed = new Item();
-	public static final Item pleasantBladeLeaf = new Item();
-	public static final Item pleasantBladeFlower = new Item();
-	public static final Item pleasantBladeBrew = new Item();
-	public static final Item malgrum = new Item();
-	public static final Item malgrumSeeds = new Item();
-	public static final Item chaff = new Item();
-	public static final Item witherSkeletonSpawner = new Item();
-	public static final Item eggIronGolemBetter = new Item();
-	public static final Item eventSpawnItem = new Item();
-	public static final Item regularTitansModSpawnEgg = new Item();
-	public static final Item eggTitan = new Item();
-	
-	@SubscribeEvent
-	public static void register(RegistryEvent.Register<Item> event)
-	{
-		TheTitans.debug("Registering items...");
-		registry = event;
-		
-		add("ultima_blade", ultimaBlade, TheTitans.TAB_COMBAT);
-		add("optima_axe", optimaAxe, TheTitans.TAB_COMBAT);
-		add("adamantium_sword", adamantiumSword, TheTitans.TAB_COMBAT);
-		add("demontium_ingot", demontiumIngot, TheTitans.TAB_ITEMS);
-		add("harcadium", harcadium, TheTitans.TAB_ITEMS);
-		add("harcadium_nugget", harcadiumNugget, TheTitans.TAB_ITEMS);
-		add("harcadium_wafer", harcadiumWafer, TheTitans.TAB_ITEMS);
-		add("harcadium_waflet", harcadiumWaflet, TheTitans.TAB_ITEMS);
-		add("hellsite", hellsite, TheTitans.TAB_ITEMS);
-		add("void", voidItem, TheTitans.TAB_ITEMS);
-		add("adamantium", adamantium, TheTitans.TAB_ITEMS);
-		harcadiumTools = addTools(toolMaterialHarcadium);
-		add("harcadium_arrow", harcadiumArrow, TheTitans.TAB_COMBAT);
-		add("harcadium_bow", harcadiumBow, TheTitans.TAB_COMBAT);
-		hellsiteTools = addTools(toolMaterialHellsite);
-		voidTools = addTools(toolMaterialVoid);
-		add("void_arrow", voidArrow, TheTitans.TAB_COMBAT);
-		add("void_bow", voidBow, TheTitans.TAB_COMBAT);
-		adminiumTools = addTools(toolMaterialAdminium);
-		
-		demontiumArmorSet = addArmor(armorMaterialDemontium);
-		harcadiumArmorSet = addArmor(armorMaterialHarcadium);
-		hellsiteArmorSet = addArmor(armorMaterialHellsite);
-		voidArmorSet = addArmor(armorMaterialVoid);
-		adminiumArmorSet = addArmor(armorMaterialAdminium);
-		
-		add("diamond_string", diamondString, TheTitans.TAB_ITEMS);
-		add("growth_serum", growthSerum, TheTitans.TAB_ITEMS);
-		add("teleporter", teleporter, TheTitans.TAB_ITEMS);
-		add("teleporter2", teleporter2, TheTitans.TAB_ITEMS);
-		add("good_turret", goodTurret, TheTitans.TAB_ITEMS);
-		add("good_turret2", goodTurret2, TheTitans.TAB_ITEMS);
-		add("good_turret3", goodTurret3, TheTitans.TAB_ITEMS);
-		add("golden_potatoe", goldenPotatoe, TheTitans.TAB_ITEMS);
-		add("golden_bread", goldenBread, TheTitans.TAB_ITEMS);
-		add("golden_cookie", goldenCookie, TheTitans.TAB_ITEMS);
-		add("golden_melon", goldenMelon, TheTitans.TAB_ITEMS);
-		add("golden_pumpkin_pie", goldenPumpkinPie, TheTitans.TAB_ITEMS);
-		add("diamond_apple", diamondApple, TheTitans.TAB_ITEMS);
-		add("diamond_potatoe", diamondPotatoe, TheTitans.TAB_ITEMS);
-		add("diamond_bread", diamondBread, TheTitans.TAB_ITEMS);
-		add("diamond_cookie", diamondCookie, TheTitans.TAB_ITEMS);
-		add("diamond_melon", diamondMelon, TheTitans.TAB_ITEMS);
-		add("diamond_pumpkin_pie", diamondPumpkinPie, TheTitans.TAB_ITEMS);
-		add("pleasant_blade_seed", pleasantBladeSeed, TheTitans.TAB_ITEMS);
-		add("pleasant_blade_leaf", pleasantBladeLeaf, TheTitans.TAB_ITEMS);
-		add("pleasant_blade_flower", pleasantBladeFlower, TheTitans.TAB_ITEMS);
-		add("pleasant_blade_brew", pleasantBladeBrew, TheTitans.TAB_ITEMS);
-		add("malgrum", malgrum, TheTitans.TAB_ITEMS);
-		add("malgrum_seeds", malgrumSeeds, TheTitans.TAB_ITEMS);
-		add("chaff", chaff, TheTitans.TAB_ITEMS);
-		add("egg_titan", eggTitan, TheTitans.TAB_ITEMS);
+	private static final List<Supplier<? extends ItemLike>> TAB_BLOCKS = new ArrayList<>();
+	private static final List<Supplier<? extends ItemLike>> TAB_ITEMS = new ArrayList<>();
+	private static final List<Supplier<? extends ItemLike>> TAB_COMBAT = new ArrayList<>();
+	private static final List<Supplier<? extends ItemLike>> TAB_TOOLS = new ArrayList<>();
+	private static final List<Supplier<? extends ItemLike>> TAB_MOBS = new ArrayList<>();
 
-		for (Block block : item_blocks)
-			add(block.getRegistryName().getResourcePath(), new ItemBlock(block), null);
-		
-		registry = null;
-		TheTitans.debug("Finished registering items");
-	}
-	
-	private static Item[] addTools(ItemMaterial material)
-	{
-		Item[] tools = new Item[5];
-		for (int i = 0; i < 5; i++)
-			switch(i)
-			{
-				case 0:
-					tools[i] = new BasePickaxe(material);
-					add(material.getName() + "_pickaxe", tools[i], TheTitans.TAB_TOOLS);
-					break;
-				case 1:
-					tools[i] = new BaseAxe(material);
-					add(material.getName() + "_axe", tools[i], TheTitans.TAB_TOOLS);
-					break;
-				case 2:
-					tools[i] = new BaseShovel(material);
-					add(material.getName() + "_spade", tools[i], TheTitans.TAB_TOOLS);
-					break;
-				case 3:
-					tools[i] = new BaseHoe(material);
-					add(material.getName() + "_hoe", tools[i], TheTitans.TAB_TOOLS);
-					break;
-				case 4:
-					tools[i] = material.getDamage() >= toolMaterialHarcadium.getDamage() ? new BaseTitanSword(material) : new BaseSword(material.getToolMaterial(), 0.0D);
-					add(material.getName() + "_sword", tools[i], TheTitans.TAB_COMBAT);
-					break;
-			}
-		return tools;
-	}
-	
-	private static Item[] addArmor(ItemMaterial material)
-	{
-		Item[] armor = new Item[4];
-		for (int i = 0; i < 4; i++)
-			switch(i)
-			{
-				case 0:
-					armor[i] = new BaseArmor(material, EntityEquipmentSlot.HEAD);
-					add(material.getName() + "_helmet", armor[i], TheTitans.TAB_COMBAT);
-					break;
-				case 1:
-					armor[i] = new BaseArmor(material, EntityEquipmentSlot.CHEST);
-					add(material.getName() + "_chestplate", armor[i], TheTitans.TAB_COMBAT);
-					break;
-				case 2:
-					armor[i] = new BaseArmor(material, EntityEquipmentSlot.LEGS);
-					add(material.getName() + "_leggings", armor[i], TheTitans.TAB_COMBAT);
-					break;
-				case 3:
-					armor[i] = new BaseArmor(material, EntityEquipmentSlot.FEET);
-					add(material.getName() + "_boots", armor[i], TheTitans.TAB_COMBAT);
-					break;
-			}
-		return armor;
-	}
-	
-	public static void add(Block block)
-	{
-		item_blocks.add(block);
-	}
-	
-	private static void add(String name, Item item, CreativeTabs tab)
-	{
-		add(name, null, item, tab);
-	}
-	
-	private static void add(String name, String ore_dict_name, Item item, CreativeTabs tab)
-	{
-		if (registry != null)
-		{
-			item.setRegistryName(name);
-			item.setUnlocalizedName(name);
-			
-			if (ore_dict_name != null)
-				OreDictionary.registerOre(ore_dict_name, item);
+	public static final ItemMaterial armorMaterialAdminium = new ItemMaterial("adminium", 100000000, 100000, 100000, 100000, 100000, 0.0F, 60, SoundEvents.ARMOR_EQUIP_NETHERITE);
+	public static final ItemMaterial armorMaterialVoid = new ItemMaterial("void", 100000, 11, 17, 13, 9, 0.0F, 50, SoundEvents.ARMOR_EQUIP_NETHERITE);
+	public static final ItemMaterial armorMaterialHellsite = new ItemMaterial("hellsite", 50000, 10, 15, 12, 9, 0.0F, 40, SoundEvents.ARMOR_EQUIP_NETHERITE);
+	public static final ItemMaterial armorMaterialHarcadium = new ItemMaterial("harcadium", 20000, 9, 13, 10, 8, 0.0F, 30, SoundEvents.ARMOR_EQUIP_NETHERITE);
+	public static final ItemMaterial armorMaterialDemontium = new ItemMaterial("demontium", 20000, 9, 13, 10, 8, 0.0F, 30, SoundEvents.ARMOR_EQUIP_NETHERITE);
 
-			if (tab != null && (item.getCreativeTab() == null || item instanceof ItemSword))
-				item.setCreativeTab(tab);
-			
-			registry.getRegistry().register(item);
-			
-			if (FMLCommonHandler.instance().getEffectiveSide() == Side.CLIENT)
-				ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
-			
-			TheTitans.debug("Registered item " + item.getRegistryName().getResourceDomain() +  ":" + item.getRegistryName().getResourcePath());
-			return;
-		}
-		TheTitans.error("Registry event returned null");
+	// From weakest to strongest. Each material is able to harvest everything that the ones before it are able to
+	public static final ItemMaterial toolMaterialHarcadium = createTier("harcadium", Tiers.NETHERITE, 75000, 120.0F, 14996.0F, 30);
+	public static final ItemMaterial toolMaterialHellsite = createTier("hellsite", toolMaterialHarcadium, 225000, 960.0F, 34996.0F, 40);
+	public static final ItemMaterial toolMaterialTitanus = createTier("titanus", toolMaterialHellsite, 5000000, 4800.0F, 119996.0F, 50);
+	public static final ItemMaterial toolMaterialVoid = createTier("void", toolMaterialTitanus, 5000000, 4800.0F, 249996.0F, 50);
+	public static final ItemMaterial toolMaterialAdminium = createTier("adminium", toolMaterialVoid, 1000000000, 1000000000.0F, 999996.0F, 60);
+	public static final ItemMaterial toolMaterialAdamantium = createTier("adamantium", toolMaterialAdminium, Integer.MAX_VALUE, 100000000000000.0F, 2500000.0F, 100);
+	public static final ItemMaterial toolMaterialOmni = createTier("omni", toolMaterialAdamantium, Integer.MAX_VALUE, Float.MAX_VALUE, 10000000.0F, 256);
+
+	public static final RegistryObject<Item> ultimaBlade = add("ultima_blade", TAB_COMBAT, () -> new BaseTitanSword(toolMaterialOmni, new Item.Properties()));
+	public static final RegistryObject<Item> optimaAxe = add("optima_axe", TAB_COMBAT, () -> new BaseTitanSword(toolMaterialOmni, new Item.Properties()));
+	public static final RegistryObject<Item> adamantiumSword = add("adamantium_sword", TAB_COMBAT, () -> new BaseTitanSword(toolMaterialAdamantium, new Item.Properties()));
+	public static final RegistryObject<Item> demontiumIngot = add("demontium_ingot", TAB_ITEMS);
+	public static final RegistryObject<Item> harcadium = add("harcadium", TAB_ITEMS);
+	public static final RegistryObject<Item> harcadiumNugget = add("harcadium_nugget", TAB_ITEMS);
+	public static final RegistryObject<Item> harcadiumWafer = add("harcadium_wafer", TAB_ITEMS);
+	public static final RegistryObject<Item> harcadiumWaflet = add("harcadium_waflet", TAB_ITEMS);
+	public static final RegistryObject<Item> hellsite = add("hellsite", TAB_ITEMS);
+	public static final RegistryObject<Item> voidItem = add("void", TAB_ITEMS);
+	public static final RegistryObject<Item> adamantium = add("adamantium", TAB_ITEMS);
+	/**Pickaxe, axe, shovel, hoe, and sword*/
+	public static final List<RegistryObject<Item>> harcadiumTools = addTools(toolMaterialHarcadium);
+	public static final RegistryObject<Item> harcadiumArrow = add("harcadium_arrow", TAB_COMBAT);
+	public static final RegistryObject<Item> harcadiumBow = add("harcadium_bow", TAB_COMBAT);
+	/**Pickaxe, axe, shovel, hoe, and sword*/
+	public static final List<RegistryObject<Item>> hellsiteTools = addTools(toolMaterialHellsite);
+	/**Pickaxe, axe, shovel, hoe, and sword*/
+	public static final List<RegistryObject<Item>> voidTools = addTools(toolMaterialVoid);
+	public static final RegistryObject<Item> voidArrow = add("void_arrow", TAB_COMBAT);
+	public static final RegistryObject<Item> voidBow = add("void_bow", TAB_COMBAT);
+	/**Pickaxe, axe, shovel, hoe, and sword*/
+	public static final List<RegistryObject<Item>> adminiumTools = addTools(toolMaterialAdminium);
+	/**Helmet, chestplate, leggings, and boots*/
+	public static final List<RegistryObject<Item>> demontiumArmorSet = addArmor(armorMaterialDemontium);
+	/**Helmet, chestplate, leggings, and boots*/
+	public static final List<RegistryObject<Item>> harcadiumArmorSet = addArmor(armorMaterialHarcadium);
+	/**Helmet, chestplate, leggings, and boots*/
+	public static final List<RegistryObject<Item>> hellsiteArmorSet = addArmor(armorMaterialHellsite);
+	/**Helmet, chestplate, leggings, and boots*/
+	public static final List<RegistryObject<Item>> voidArmorSet = addArmor(armorMaterialVoid);
+	/**Helmet, chestplate, leggings, and boots*/
+	public static final List<RegistryObject<Item>> adminiumArmorSet = addArmor(armorMaterialAdminium);
+	public static final RegistryObject<Item> diamondString = add("diamond_string", TAB_ITEMS);
+	public static final RegistryObject<Item> growthSerum = add("growth_serum", TAB_ITEMS);
+	public static final RegistryObject<Item> teleporter = add("teleporter", TAB_ITEMS, () -> new ItemTeleporter(new Item.Properties()));
+	public static final RegistryObject<Item> teleporter2 = add("teleporter2", TAB_ITEMS);
+	public static final RegistryObject<Item> goodTurret = add("good_turret", TAB_ITEMS);
+	public static final RegistryObject<Item> goodTurret2 = add("good_turret2", TAB_ITEMS);
+	public static final RegistryObject<Item> goodTurret3 = add("good_turret3", TAB_ITEMS);
+	public static final RegistryObject<Item> goldenPotatoe = add("golden_potatoe", TAB_ITEMS);
+	public static final RegistryObject<Item> goldenBread = add("golden_bread", TAB_ITEMS);
+	public static final RegistryObject<Item> goldenCookie = add("golden_cookie", TAB_ITEMS);
+	public static final RegistryObject<Item> goldenMelon = add("golden_melon", TAB_ITEMS);
+	public static final RegistryObject<Item> goldenPumpkinPie = add("golden_pumpkin_pie", TAB_ITEMS);
+	public static final RegistryObject<Item> diamondApple = add("diamond_apple", TAB_ITEMS);
+	public static final RegistryObject<Item> diamondPotatoe = add("diamond_potatoe", TAB_ITEMS);
+	public static final RegistryObject<Item> diamondBread = add("diamond_bread", TAB_ITEMS);
+	public static final RegistryObject<Item> diamondCookie = add("diamond_cookie", TAB_ITEMS);
+	public static final RegistryObject<Item> diamondMelon = add("diamond_melon", TAB_ITEMS);
+	public static final RegistryObject<Item> diamondPumpkinPie = add("diamond_pumpkin_pie", TAB_ITEMS);
+	public static final RegistryObject<Item> pleasantBladeSeed = add("pleasant_blade_seed", TAB_ITEMS);
+	public static final RegistryObject<Item> pleasantBladeLeaf = add("pleasant_blade_leaf", TAB_ITEMS);
+	public static final RegistryObject<Item> pleasantBladeFlower = add("pleasant_blade_flower", TAB_ITEMS);
+	public static final RegistryObject<Item> pleasantBladeBrew = add("pleasant_blade_brew", TAB_ITEMS);
+	public static final RegistryObject<Item> malgrum = add("malgrum", TAB_ITEMS);
+	public static final RegistryObject<Item> malgrumSeeds = add("malgrum_seeds", TAB_ITEMS);
+	public static final RegistryObject<Item> chaff = add("chaff", TAB_ITEMS);
+	public static final RegistryObject<Item> eggTitan = add("egg_titan", TAB_ITEMS);
+
+	static
+	{
+		// Bedrock is harvestable in this mod
+		TAB_BLOCKS.add(() -> Items.BEDROCK);
+
+		addTab("blocks", TAB_BLOCKS, () -> BlockRegistry.harcadium_ore.get(0).get());
+		addTab("items", TAB_ITEMS, harcadium);
+		addTab("weapons", TAB_COMBAT, harcadiumTools.get(4));
+		addTab("tools", TAB_TOOLS, harcadiumTools.get(0));
+		addTab("mobs", TAB_MOBS, () -> Items.WITHER_SKELETON_SKULL);
+	}
+
+	private static ItemMaterial createTier(String name, Tier previous, int durability, float efficiency, float damage, int enchantability)
+	{
+		ItemMaterial material = new ItemMaterial(name, BlockTags.create(new ResourceLocation(TheTitans.MODID, "needs_" + name + "_tool")), durability, efficiency, damage, enchantability);
+		TierSortingRegistry.registerTier(material, new ResourceLocation(TheTitans.MODID, name), List.of(previous), List.of());
+		return material;
+	}
+
+	private static List<RegistryObject<Item>> addTools(ItemMaterial material)
+	{
+		String name = material.getName();
+		return List.of
+		(
+			add(name + "_pickaxe", TAB_TOOLS, () -> new BasePickaxe(material, new Item.Properties())),
+			add(name + "_axe", TAB_TOOLS, () -> new BaseAxe(material, new Item.Properties())),
+			add(name + "_spade", TAB_TOOLS, () -> new BaseShovel(material, new Item.Properties())),
+			add(name + "_hoe", TAB_TOOLS, () -> new BaseHoe(material, new Item.Properties())),
+			add(name + "_sword", TAB_COMBAT, () -> new BaseTitanSword(material, new Item.Properties()))
+		);
+	}
+
+	private static List<RegistryObject<Item>> addArmor(ItemMaterial material)
+	{
+		String name = material.getName();
+		return List.of
+		(
+			add(name + "_helmet", TAB_COMBAT, () -> new BaseArmor(material, ArmorItem.Type.HELMET, new Item.Properties())),
+			add(name + "_chestplate", TAB_COMBAT, () -> new BaseArmor(material, ArmorItem.Type.CHESTPLATE, new Item.Properties())),
+			add(name + "_leggings", TAB_COMBAT, () -> new BaseArmor(material, ArmorItem.Type.LEGGINGS, new Item.Properties())),
+			add(name + "_boots", TAB_COMBAT, () -> new BaseArmor(material, ArmorItem.Type.BOOTS, new Item.Properties()))
+		);
+	}
+
+	private static void addTab(String name, List<Supplier<? extends ItemLike>> items, Supplier<? extends ItemLike> icon)
+	{
+		TABS.register(name, () -> CreativeModeTab.builder()
+			.title(Component.translatable("itemGroup." + TheTitans.MODID + "_" + name))
+			.icon(() -> new ItemStack(icon.get()))
+			.displayItems((parameters, output) -> items.forEach(item -> output.accept(item.get())))
+			.build());
+	}
+
+	static void addBlock(RegistryObject<Block> block)
+	{
+		add(block.getId().getPath(), TAB_BLOCKS, () -> new BlockItem(block.get(), new Item.Properties()));
+	}
+
+	static void addSpawnEgg(RegistryObject<? extends EntityType<? extends Mob>> entity, int primary, int secondary)
+	{
+		add(entity.getId().getPath() + "_spawn_egg", TAB_MOBS, () -> new ForgeSpawnEggItem(entity, primary, secondary, new Item.Properties()));
+	}
+
+	private static RegistryObject<Item> add(String name, List<Supplier<? extends ItemLike>> tab)
+	{
+		return add(name, tab, () -> new Item(new Item.Properties()));
+	}
+
+	private static RegistryObject<Item> add(String name, List<Supplier<? extends ItemLike>> tab, Supplier<Item> item)
+	{
+		RegistryObject<Item> object = ITEMS.register(name, item);
+		tab.add(object);
+		return object;
 	}
 }

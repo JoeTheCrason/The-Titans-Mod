@@ -1,6 +1,6 @@
 {
 	"parent": "item/handheld",
 	"textures": {
-		"layer0": "thetitans:items/golden_pumpkin_pie"
+		"layer0": "thetitans:item/golden_pumpkin_pie"
 	}
 }

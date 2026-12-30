@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "thetitans:harcadium_wafer"
+    }
+  ],
+  "result": {
+    "item": "thetitans:harcadium_waflet",
+    "count": 9
+  }
+}

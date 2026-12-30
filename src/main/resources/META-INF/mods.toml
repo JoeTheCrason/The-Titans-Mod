@@ -1,0 +1,28 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="Not specified"
+issueTrackerURL="https://github.com/Mrbt0907/The-Titans-Mod/issues"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+displayURL="http://www.minecraftforum.net/forums/mapping-and-modding/minecraft-mods/2583152"
+logoFile="thetitanslogo.png"
+credits="Created by Enderman_of_D00M. Now owned and managed by Mrbt0907"
+authors="Enderman_of_D00M, Mrbt0907"
+description='''A mod that adds gigantic titans to your world, along with a slew of other things.'''
+
+[[dependencies.${mod_id}]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+mandatory=true
+versionRange="[${minecraft_version}]"
+ordering="NONE"
+side="BOTH"

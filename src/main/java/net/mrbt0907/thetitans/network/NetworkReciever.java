@@ -1,16 +1,15 @@
 package net.mrbt0907.thetitans.network;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.client.FMLClientHandler;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 import net.mrbt0907.thetitans.TheTitans;
-import net.mrbt0907.thetitans.entity.god.EntityWitherzilla;
-import net.mrbt0907.util.interfaces.INetworkReciever;
+import net.mrbt0907.thetitans.client.ClientHooks;
+import net.mrbt0907.thetitans.util.interfaces.INetworkReciever;
 
 public class NetworkReciever implements INetworkReciever
 {
+	public static final int TARGETS = 0;
+
 	@Override
 	public String getID()
 	{
@@ -18,22 +17,12 @@ public class NetworkReciever implements INetworkReciever
 	}
 
 	@Override
-	public void onClientRecieved(int commandID, NBTTagCompound nbt)
+	public void onClientRecieved(int commandID, CompoundTag nbt)
 	{
-		World world = FMLClientHandler.instance().getClient().world;
-		switch(commandID)
-		{
-			case 0:
-				Entity entity = world.getEntityByID(nbt.getInteger("id"));
-				if (entity instanceof EntityWitherzilla)
-					((EntityWitherzilla)entity).updateTargets(nbt.getCompoundTag("targets"));
-				break;
-		}
+		if (commandID == TARGETS)
+			ClientHooks.updateTargets(nbt);
 	}
 
 	@Override
-	public void onServerRecieved(int commandID, NBTTagCompound nbt, EntityPlayerMP player)
-	{
-		
-	}
+	public void onServerRecieved(int commandID, CompoundTag nbt, ServerPlayer player) {}
 }

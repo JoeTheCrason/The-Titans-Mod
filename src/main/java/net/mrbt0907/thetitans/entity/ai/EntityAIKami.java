@@ -1,28 +1,28 @@
 package net.mrbt0907.thetitans.entity.ai;
 
-import net.minecraft.entity.EntityLiving;
-import net.minecraft.entity.ai.EntityAIBase;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.mrbt0907.thetitans.TheTitans;
 
-public class EntityAIKami extends EntityAIBase
+public class EntityAIKami extends Goal
 {
-	private EntityLiving entity;
-	
-	public EntityAIKami(EntityLiving entity)
+	private final Mob entity;
+
+	public EntityAIKami(Mob entity)
 	{
-		
 		this.entity = entity;
 	}
-	
+
 	@Override
-	public boolean shouldExecute()
+	public boolean canUse()
 	{
 		return true;
 	}
-	
-	public void startExecuting()
-    {
-		if (entity.ticksExisted % 20 == 0)
+
+	@Override
+	public void start()
+	{
+		if (entity.tickCount % 20 == 0)
 			TheTitans.info("I IS ALIVE!");
-    }
+	}
 }

@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:mithril_ore_netherrack" }	}
+		"": { "model": "thetitans:block/mithril_ore_netherrack" }	}
 }

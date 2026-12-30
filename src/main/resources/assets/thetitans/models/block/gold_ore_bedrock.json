@@ -1,7 +1,7 @@
 {
 	"parent":"thetitans:block/ore_block",
 	"textures": {
-		"base": "blocks/bedrock",
-		"overlay": "thetitans:blocks/gold"
+		"base": "block/bedrock",
+		"overlay": "thetitans:block/gold"
 	}
 }

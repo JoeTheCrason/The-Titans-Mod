@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    " D ",
+    " D "
+  ],
+  "key": {
+    "#": {
+      "item": "thetitans:harcadium"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "item": "thetitans:harcadium_pickaxe"
+  }
+}

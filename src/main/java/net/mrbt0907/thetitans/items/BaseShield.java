@@ -1,27 +1,19 @@
 package net.mrbt0907.thetitans.items;
 
-import net.minecraft.client.resources.I18n;
-import net.minecraft.item.ItemShield;
-import net.minecraft.item.ItemStack;
-import net.mrbt0907.thetitans.TheTitans;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShieldItem;
 
-public class BaseShield extends ItemShield 
+public class BaseShield extends ShieldItem
 {
-	public BaseShield (int durability) 
+	public BaseShield(int durability, Properties properties)
 	{
-		super();
-		this.setMaxDamage(durability);
-		this.setCreativeTab(TheTitans.TAB_COMBAT);
+		super(properties.durability(durability));
 	}
-	
-	public BaseShield () 
-	{
-		super();
-	}
-	
+
 	@Override
-	public String getItemStackDisplayName(ItemStack stack)
-    {
-		return I18n.format(this.getUnlocalizedName() + ".name");
-    }
+	public Component getName(ItemStack stack)
+	{
+		return Component.translatable(getDescriptionId());
+	}
 }

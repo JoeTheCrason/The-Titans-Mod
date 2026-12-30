@@ -1,149 +1,95 @@
 package net.mrbt0907.thetitans.client.entity.renders;
 
-import java.util.Random;
+import org.joml.Matrix4f;
 
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.client.renderer.entity.RenderLightningBolt;
-import net.minecraft.client.renderer.entity.RenderManager;
-import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
-import net.minecraft.entity.effect.EntityLightningBolt;
-import net.minecraft.util.ResourceLocation;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.mrbt0907.thetitans.entity.EntityGammaLightning;
 
-public class RenderGammaLightning extends RenderLightningBolt
+/**Vanilla lightning with a custom color*/
+public class RenderGammaLightning extends EntityRenderer<EntityGammaLightning>
 {
-	public RenderGammaLightning(RenderManager renderManagerIn)
+	/**The direction of each corner of the bolt*/
+	private static final int[][] CORNERS = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}, {-1, -1}};
+
+	public RenderGammaLightning(EntityRendererProvider.Context context)
 	{
-		super(renderManagerIn);
-	}
-	
-	@Override
-	public void doRender(EntityLightningBolt entity, double x, double y, double z, float entityYaw, float partialTicks)
-	{
-		if (!(entity instanceof EntityGammaLightning))
-			return;
-		EntityGammaLightning lightning = (EntityGammaLightning) entity;
-		Tessellator tessellator = Tessellator.getInstance();
-        BufferBuilder bufferbuilder = tessellator.getBuffer();
-        GlStateManager.disableTexture2D();
-        GlStateManager.disableLighting();
-        GlStateManager.enableBlend();
-        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-        double[] adouble = new double[8];
-        double[] adouble1 = new double[8];
-        double d0 = 0.0D;
-        double d1 = 0.0D;
-        Random random = new Random(entity.boltVertex);
-
-        for (int i = 7; i >= 0; --i)
-        {
-            adouble[i] = d0;
-            adouble1[i] = d1;
-            d0 += (double)(random.nextInt(11) - 5);
-            d1 += (double)(random.nextInt(11) - 5);
-        }
-
-        for (int k1 = 0; k1 < 4; ++k1)
-        {
-            Random random1 = new Random(entity.boltVertex);
-
-            for (int j = 0; j < 3; ++j)
-            {
-                int k = 7;
-                int l = 0;
-
-                if (j > 0)
-                {
-                    k = 7 - j;
-                }
-
-                if (j > 0)
-                {
-                    l = k - 2;
-                }
-
-                double d2 = adouble[k] - d0;
-                double d3 = adouble1[k] - d1;
-
-                for (int i1 = k; i1 >= l; --i1)
-                {
-                    double d4 = d2;
-                    double d5 = d3;
-
-                    if (j == 0)
-                    {
-                        d2 += (double)(random1.nextInt(11) - 5);
-                        d3 += (double)(random1.nextInt(11) - 5);
-                    }
-                    else
-                    {
-                        d2 += (double)(random1.nextInt(31) - 15);
-                        d3 += (double)(random1.nextInt(31) - 15);
-                    }
-
-                    bufferbuilder.begin(5, DefaultVertexFormats.POSITION_COLOR);
-                    double d6 = 0.1D + (double)k1 * 0.2D;
-
-                    if (j == 0)
-                    {
-                        d6 *= (double)i1 * 0.1D + 1.0D;
-                    }
-
-                    double d7 = 0.1D + (double)k1 * 0.2D;
-
-                    if (j == 0)
-                    {
-                        d7 *= (double)(i1 - 1) * 0.1D + 1.0D;
-                    }
-
-                    for (int j1 = 0; j1 < 5; ++j1)
-                    {
-                        double d8 = x + 0.5D - d6;
-                        double d9 = z + 0.5D - d6;
-
-                        if (j1 == 1 || j1 == 2)
-                        {
-                            d8 += d6 * 2.0D;
-                        }
-
-                        if (j1 == 2 || j1 == 3)
-                        {
-                            d9 += d6 * 2.0D;
-                        }
-
-                        double d10 = x + 0.5D - d7;
-                        double d11 = z + 0.5D - d7;
-
-                        if (j1 == 1 || j1 == 2)
-                        {
-                            d10 += d7 * 2.0D;
-                        }
-
-                        if (j1 == 2 || j1 == 3)
-                        {
-                            d11 += d7 * 2.0D;
-                        }
-
-                        float[] color = lightning.getColor();
-                        bufferbuilder.pos(d10 + d2, y + (double)(i1 * 16), d11 + d3).color(color[0], color[1], color[2], 0.45F).endVertex();
-                        bufferbuilder.pos(d8 + d4, y + (double)((i1 + 1) * 16), d9 + d5).color(color[0], color[1], color[2], 0.45F).endVertex();
-                    }
-
-                    tessellator.draw();
-                }
-            }
-        }
-
-        GlStateManager.disableBlend();
-        GlStateManager.enableLighting();
-        GlStateManager.enableTexture2D();
+		super(context);
 	}
 
 	@Override
-	protected ResourceLocation getEntityTexture(EntityLightningBolt entity)
+	public void render(EntityGammaLightning lightning, float yaw, float partialTick, PoseStack stack, MultiBufferSource buffers, int light)
 	{
-		return null;
+		float[] offsetsX = new float[8];
+		float[] offsetsZ = new float[8];
+		float originX = 0.0F;
+		float originZ = 0.0F;
+		RandomSource random = RandomSource.create(lightning.seed);
+		for (int i = 7; i >= 0; --i)
+		{
+			offsetsX[i] = originX;
+			offsetsZ[i] = originZ;
+			originX += random.nextInt(11) - 5;
+			originZ += random.nextInt(11) - 5;
+		}
+
+		float[] color = lightning.getColor();
+		VertexConsumer buffer = buffers.getBuffer(RenderType.lightning());
+		Matrix4f pose = stack.last().pose();
+		for (int layer = 0; layer < 4; ++layer)
+		{
+			RandomSource branchRandom = RandomSource.create(lightning.seed);
+			for (int branch = 0; branch < 3; ++branch)
+			{
+				int top = branch > 0 ? 7 - branch : 7;
+				int bottom = branch > 0 ? top - 2 : 0;
+				int spread = branch == 0 ? 5 : 15;
+				float x = offsetsX[top] - originX;
+				float z = offsetsZ[top] - originZ;
+				for (int segment = top; segment >= bottom; --segment)
+				{
+					float upperX = x;
+					float upperZ = z;
+					x += branchRandom.nextInt(spread * 2 + 1) - spread;
+					z += branchRandom.nextInt(spread * 2 + 1) - spread;
+					float upperWidth = 0.1F + layer * 0.2F;
+					float lowerWidth = upperWidth;
+					if (branch == 0)
+					{
+						upperWidth *= segment * 0.1F + 1.0F;
+						lowerWidth *= (segment - 1) * 0.1F + 1.0F;
+					}
+
+					for (int i = 0; i < 4; ++i)
+					{
+						int[] a = CORNERS[i];
+						int[] b = CORNERS[i + 1];
+						vertex(buffer, pose, x + a[0] * lowerWidth, segment * 16, z + a[1] * lowerWidth, color);
+						vertex(buffer, pose, upperX + a[0] * upperWidth, (segment + 1) * 16, upperZ + a[1] * upperWidth, color);
+						vertex(buffer, pose, upperX + b[0] * upperWidth, (segment + 1) * 16, upperZ + b[1] * upperWidth, color);
+						vertex(buffer, pose, x + b[0] * lowerWidth, segment * 16, z + b[1] * lowerWidth, color);
+					}
+				}
+			}
+		}
+	}
+
+	private static void vertex(VertexConsumer buffer, Matrix4f pose, float x, float y, float z, float[] color)
+	{
+		buffer.vertex(pose, x, y, z).color(color[0], color[1], color[2], 0.45F).endVertex();
+	}
+
+	@Override
+	public ResourceLocation getTextureLocation(EntityGammaLightning lightning)
+	{
+		return TextureAtlas.LOCATION_BLOCKS;
 	}
 }

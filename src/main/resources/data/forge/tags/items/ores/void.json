@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "thetitans:void_ore_stone",
+    "thetitans:void_ore_end_stone",
+    "thetitans:void_ore_netherrack",
+    "thetitans:void_ore_obsidian",
+    "thetitans:void_ore_bedrock",
+    "thetitans:void_ore_adminium"
+  ]
+}

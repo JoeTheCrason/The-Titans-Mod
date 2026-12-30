@@ -1,53 +1,26 @@
 package net.mrbt0907.thetitans.world;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.Teleporter;
-import net.minecraft.world.WorldServer;
-public class TeleporterNull extends Teleporter
+
+import java.util.function.Function;
+
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.portal.PortalInfo;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.ITeleporter;
+
+/**Moves entities between dimensions without making a portal*/
+public class TeleporterNull implements ITeleporter
 {
-	public TeleporterNull(WorldServer p_i1963_1_)
+	@Override
+	public PortalInfo getPortalInfo(Entity entity, ServerLevel level, Function<ServerLevel, PortalInfo> defaultInfo)
 	{
-		super(p_i1963_1_);
+		return new PortalInfo(new Vec3(Mth.floor(entity.getX()), Mth.floor(entity.getY()) - 1, Mth.floor(entity.getZ())), Vec3.ZERO, entity.getYRot(), 0.0F);
 	}
 
 	@Override
-	public void placeInPortal(Entity entity, float rotationYaw)
+	public Entity placeEntity(Entity entity, ServerLevel currentLevel, ServerLevel level, float yaw, Function<Boolean, Entity> repositionEntity)
 	{
-		int i = MathHelper.floor(entity.posX);
-		int j = MathHelper.floor(entity.posY) - 1;
-		int k = MathHelper.floor(entity.posZ);
-		entity.setLocationAndAngles((double)i, (double)j, (double)k, rotationYaw, 0.0F);
-		entity.motionX = entity.motionY = entity.motionZ = 0.0D;
-	}
-
-	/**
-	* Place an entity in a nearby portal which already exists.
-	*/
-	@Override
-	public boolean placeInExistingPortal(Entity entity, float rotationYaw)
-	{
-		int i = MathHelper.floor(entity.posX);
-		int j = MathHelper.floor(entity.posY) - 1;
-		int k = MathHelper.floor(entity.posZ);
-		entity.setLocationAndAngles((double)i, (double)j, (double)k, rotationYaw, 0.0F);
-		entity.motionX = entity.motionY = entity.motionZ = 0.0D;
-		return true;
-	}
-
-	@Override
-	public boolean makePortal(Entity p_85188_1_)
-	{
-		return true;
-	}
-
-	/**
-	* called periodically to remove out-of-date portal locations from the cache list. Argument par1 is a
-	* WorldServer.getTotalWorldTime() value.
-	*/
-	@Override
-	public void removeStalePortalLocations(long p_85189_1_)
-	{
+		return repositionEntity.apply(false);
 	}
 }
-
-

@@ -1,63 +1,51 @@
 package net.mrbt0907.thetitans.capability;
 
-import net.minecraft.nbt.NBTBase;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.util.EnumFacing;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.CapabilityInject;
-import net.minecraftforge.common.capabilities.ICapabilitySerializable;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-public abstract class CapabilitySpecial
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.CapabilityManager;
+import net.minecraftforge.common.capabilities.CapabilityToken;
+import net.minecraftforge.common.capabilities.ICapabilitySerializable;
+import net.minecraftforge.common.util.LazyOptional;
+
+/**Tracks the special gauge of a titan weapon*/
+public class CapabilitySpecial
 {
+	public static final Capability<CapabilitySpecial> INSTANCE = CapabilityManager.get(new CapabilityToken<>() {});
+
 	public double maxGauge = 100.0D;
 	public double gauge;
-	
-	public void onAttack()
+
+	public void onAttack() {}
+
+	public static class Provider implements ICapabilitySerializable<CompoundTag>
 	{
-		
-	}
-	
-	public static class Storage implements Capability.IStorage<CapabilitySpecial>
-	{
+		private final CapabilitySpecial special = new CapabilitySpecial();
+		private final LazyOptional<CapabilitySpecial> optional = LazyOptional.of(() -> special);
+
 		@Override
-		public NBTBase writeNBT(Capability<CapabilitySpecial> capability, CapabilitySpecial instance, EnumFacing side)
+		public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> capability, @Nullable Direction side)
 		{
-			return new NBTTagCompound();
+			return INSTANCE.orEmpty(capability, optional);
 		}
 
 		@Override
-		public void readNBT(Capability<CapabilitySpecial> capability, CapabilitySpecial instance, EnumFacing side, NBTBase nbtData) {}
-	}
-	
-	public static class Provider implements ICapabilitySerializable<NBTTagCompound>
-	{
-		@CapabilityInject(CapabilitySpecial.class)
-		public static final Capability<CapabilitySpecial> INSTANCE = null;
-		public static final EnumFacing FACE = EnumFacing.DOWN;
-		private CapabilitySpecial defaultInstance = INSTANCE.getDefaultInstance();
-		
-		@Override
-		public boolean hasCapability(Capability<?> capability, EnumFacing facing)
+		public CompoundTag serializeNBT()
 		{
-			return capability == INSTANCE && facing == FACE;
+			CompoundTag nbt = new CompoundTag();
+			nbt.putDouble("gauge", special.gauge);
+			nbt.putDouble("maxGauge", special.maxGauge);
+			return nbt;
 		}
 
 		@Override
-		public <T> T getCapability(Capability<T> capability, EnumFacing facing)
+		public void deserializeNBT(CompoundTag nbt)
 		{
-			return capability == INSTANCE && facing == FACE? INSTANCE.cast(defaultInstance) : null;
-		}
-
-		@Override
-		public NBTTagCompound serializeNBT()
-		{
-			return (NBTTagCompound) INSTANCE.writeNBT(defaultInstance, FACE);
-		}
-
-		@Override
-		public void deserializeNBT(NBTTagCompound nbt)
-		{
-			INSTANCE.readNBT(defaultInstance, FACE, nbt);
+			special.gauge = nbt.getDouble("gauge");
+			special.maxGauge = nbt.getDouble("maxGauge");
 		}
 	}
 }

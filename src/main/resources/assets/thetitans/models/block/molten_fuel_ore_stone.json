@@ -1,7 +1,7 @@
 {
 	"parent":"thetitans:block/ore_block",
 	"textures": {
-		"base": "blocks/stone",
-		"overlay": "thetitans:blocks/molten_fuel"
+		"base": "block/stone",
+		"overlay": "thetitans:block/molten_fuel"
 	}
 }

@@ -1,6 +1,6 @@
 {
 	"parent":"block/cube_all",
 	"textures": {
-		"all": "thetitans:blocks/magic_pumpkin"
+		"all": "thetitans:block/magic_pumpkin"
 	}
 }

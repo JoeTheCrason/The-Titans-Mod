@@ -1,6 +1,6 @@
 {
 	"parent": "item/handheld",
 	"textures": {
-		"layer0": "thetitans:items/steel_spade"
+		"layer0": "thetitans:item/steel_spade"
 	}
 }

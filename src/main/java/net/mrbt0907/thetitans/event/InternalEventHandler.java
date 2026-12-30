@@ -1,64 +1,59 @@
 package net.mrbt0907.thetitans.event;
 
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.projectile.EntityArrow;
-import net.minecraft.entity.projectile.EntityEvokerFangs;
-import net.minecraft.entity.projectile.EntityFishHook;
-import net.minecraft.entity.projectile.EntityLlamaSpit;
-import net.minecraft.entity.projectile.EntityShulkerBullet;
-import net.minecraft.util.math.RayTraceResult;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.eventhandler.Event.Result;
-import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.EvokerFangs;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.entity.projectile.LlamaSpit;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ShulkerBullet;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraftforge.eventbus.api.Event.Result;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
+import net.mrbt0907.thetitans.TheTitans;
 import net.mrbt0907.thetitans.api.event.EventProjectileHitbox;
 
+/**Handles how projectiles hit the hitboxes of titans*/
 public class InternalEventHandler
 {
+	private static final Method ON_HIT = ObfuscationReflectionHelper.findMethod(Projectile.class, "m_6532_", HitResult.class);
+
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void onProjectileHitbox(EventProjectileHitbox event)
 	{
-		RayTraceResult result = new RayTraceResult(event.entityPart);
-		if (event.projectile instanceof EntityArrow)
+		if (event.projectile instanceof AbstractArrow || event.projectile instanceof LlamaSpit || event.projectile instanceof ShulkerBullet)
 		{
-			((EntityArrow)event.projectile).onHit(result);
+			hit((Projectile) event.projectile, new EntityHitResult(event.entityPart));
 			event.setResult(Result.ALLOW);
 			event.setCanceled(true);
 		}
-		/*else if (event.projectile instanceof EntityFireball)
+		else if (event.projectile instanceof EvokerFangs fangs)
 		{
-			((EntityFireball)event.projectile).onImpact(result);
+			event.entityPart.hurt(fangs.damageSources().indirectMagic(fangs, fangs.getOwner()), 6.0F);
 			event.setResult(Result.ALLOW);
 			event.setCanceled(true);
 		}
-		else if (event.projectile instanceof EntityThrowable)
-		{
-			((EntityThrowable)event.projectile).onImpact(result);
-			event.setResult(Result.ALLOW);
-			event.setCanceled(true);
-		}*/
-		else if (event.projectile instanceof EntityEvokerFangs)
-		{
-			if (event.entityPart.parent instanceof EntityLivingBase)
-				((EntityEvokerFangs)event.projectile).damage((EntityLivingBase) event.entityPart.parent);
-			event.setResult(Result.ALLOW);
-			event.setCanceled(true);
-		}
-		else if (event.projectile instanceof EntityFishHook)
+		else if (event.projectile instanceof FishingHook)
 		{
 			event.setResult(Result.DENY);
 			event.setCanceled(true);
 		}
-		else if (event.projectile instanceof EntityLlamaSpit)
+	}
+
+	private static void hit(Projectile projectile, HitResult result)
+	{
+		try
 		{
-			((EntityLlamaSpit)event.projectile).onHit(result);
-			event.setResult(Result.ALLOW);
-			event.setCanceled(true);
+			ON_HIT.invoke(projectile, result);
 		}
-		else if (event.projectile instanceof EntityShulkerBullet)
+		catch (IllegalAccessException | InvocationTargetException e)
 		{
-			((EntityShulkerBullet)event.projectile).bulletHit(result);
-			event.setResult(Result.ALLOW);
-			event.setCanceled(true);
+			TheTitans.error(e);
 		}
 	}
 }

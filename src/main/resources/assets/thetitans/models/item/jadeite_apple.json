@@ -1,6 +1,6 @@
 {
 	"parent": "item/handheld",
 	"textures": {
-		"layer0": "thetitans:items/jadeite_apple"
+		"layer0": "thetitans:item/jadeite_apple"
 	}
 }

@@ -1,0 +1,11 @@
+{
+  "type": "thetitans:void",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "thetitans:void",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "thetitans:void"
+    }
+  }
+}

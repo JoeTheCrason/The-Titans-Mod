@@ -2,486 +2,336 @@ package net.mrbt0907.thetitans.entity.god;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.IRangedAttackMob;
-import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.effect.EntityLightningBolt;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.entity.projectile.EntityWitherSkull;
-import net.minecraft.init.Blocks;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.datasync.DataParameter;
-import net.minecraft.network.datasync.DataSerializers;
-import net.minecraft.network.datasync.EntityDataManager;
-import net.minecraft.util.DamageSource;
-import net.minecraft.util.SoundEvent;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.World;
-import net.minecraft.world.WorldProviderSurface;
-import net.minecraft.world.storage.WorldInfo;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
+import javax.annotation.Nullable;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.RangedAttackMob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.mrbt0907.thetitans.TheTitans;
 import net.mrbt0907.thetitans.api.TitanAPI;
 import net.mrbt0907.thetitans.config.ConfigMain;
+import net.mrbt0907.thetitans.config.TitanOptions;
 import net.mrbt0907.thetitans.entity.EntityMultiPart;
 import net.mrbt0907.thetitans.entity.EntityUrLightning;
 import net.mrbt0907.thetitans.entity.titan.EntityTitan;
 import net.mrbt0907.thetitans.network.PacketTargeting;
 import net.mrbt0907.thetitans.registries.ItemRegistry;
 import net.mrbt0907.thetitans.registries.SoundRegistry;
-import net.mrbt0907.util.util.TranslateUtil;
-import net.mrbt0907.util.util.WorldUtil;
-import net.mrbt0907.util.util.math.Maths;
+import net.mrbt0907.thetitans.util.WorldUtil;
+import net.mrbt0907.thetitans.util.math.Maths;
 
-public final class EntityWitherzilla extends EntityTitan implements IRangedAttackMob
-{	
-	private static final DataParameter<Integer> ATTACK_TARGET = EntityDataManager.<Integer>createKey(EntityWitherzilla.class, DataSerializers.VARINT);
-	private final List<EntityLivingBase> targets = new ArrayList<EntityLivingBase>();
-	private float[] headPitches = new float[2];
-	private float[] headRotations = new float[2];
+public final class EntityWitherzilla extends EntityTitan implements RangedAttackMob, Enemy
+{
+	private final List<LivingEntity> targets = new ArrayList<>();
+	private final float[] headPitches = new float[2];
+	private final float[] headRotations = new float[2];
 	private int quoteIndex;
-	
-	public EntityWitherzilla(World worldIn)
-	{
-		super(worldIn);
-		experienceValue = ConfigMain.tab_titans.tab_witherzilla.experience;
-	}
-	
-	 protected void entityInit()
-	 {
-		 super.entityInit();
-		 dataManager.register(ATTACK_TARGET, Integer.valueOf(0));
-	 }
 
+	public EntityWitherzilla(EntityType<? extends EntityWitherzilla> type, Level level)
+	{
+		super(type, level);
+		xpReward = getOptions().experience.get();
+	}
+
+	private static TitanOptions.Witherzilla getOptions()
+	{
+		return ConfigMain.tab_titans.tab_witherzilla;
+	}
+
+	@Override
 	protected void applyEntityAttributes()
 	{
 		super.applyEntityAttributes();
-		getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(ConfigMain.tab_titans.tab_witherzilla.movement_speed);
-		getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(ConfigMain.tab_titans.tab_witherzilla.attack_damage);
-		getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue(ConfigMain.tab_titans.tab_witherzilla.armor);
-		getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).setBaseValue(getSizeMultiplier() * 1.5D);
+		getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(getOptions().movement_speed.get());
+		getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(getOptions().attack_damage.get());
+		getAttribute(Attributes.ARMOR).setBaseValue(getOptions().armor.get());
+		getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(getSizeMultiplier() * 1.5D);
 	}
 
-	public void readEntityFromNBT(NBTTagCompound tagCompund)
+	@Override
+	public void readAdditionalSaveData(CompoundTag nbt)
 	{
-		super.readEntityFromNBT(tagCompund);
-		quoteIndex = tagCompund.getInteger("quoteIndex");
+		super.readAdditionalSaveData(nbt);
+		quoteIndex = nbt.getInt("quoteIndex");
 	}
 
-	public void writeEntityToNBT(NBTTagCompound tagCompound)
+	@Override
+	public void addAdditionalSaveData(CompoundTag nbt)
 	{
-		tagCompound.setInteger("quoteIndex", quoteIndex);
-		super.writeEntityToNBT(tagCompound);
+		super.addAdditionalSaveData(nbt);
+		nbt.putInt("quoteIndex", quoteIndex);
 	}
-	
+
 	//------- TICK METHODS -------\\
-	public void onLivingUpdate()
-	{
-		super.onLivingUpdate();
-		
-		if (world.getWorldTime() != 8000)
-			world.setWorldTime(8000);
-		
-		EntityLivingBase primaryTarget = getPrimaryTarget();
-		
-		if (isServerWorld())
-		{
-			WorldInfo worldinfo = world.getWorldInfo();
-			
-			noClip = true;
-			motionY *= 0.9D;
-			setNoGravity(true);
-			
-			if (motionY > 1.0D)
-				motionY = 1.0D;
-			
-			if (primaryTarget != null)
-			{
-				if (posY > primaryTarget.posY + 8)
-					motionY -= 0.2D;
-				
-				if (Maths.distance(posX, posY, posZ, primaryTarget.posX, posY, primaryTarget.posZ) > 256)
-				{
-					double speed = getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).getAttributeValue();
-					double direction = Math.toDegrees(Maths.fastATan2(primaryTarget.posX - posX, primaryTarget.posZ - posZ));
-					motionX += Maths.fastCos(direction) * speed * 0.1D;
-					motionZ -= Maths.fastSin(direction) * speed * 0.1D;
-				}
-				else
-				{
-					motionX = 0.0D;
-					motionZ = 0.0D;
-				}
 
-				if (ticksExisted % 20 == 0 && primaryTarget != null)
-					attackEntityWithRangedAttack(primaryTarget, 0.0F);
-			}
-			else
-			{
-				motionX = 0.0D;
-				motionZ = 0.0D;
-			}
-			
-			if (ticksExisted % 10 == 0)
-			{
-				targets.forEach(target ->
-				{
-					if (Maths.chance(1) && !(target instanceof EntityPlayer) && target.isEntityAlive())
-						attackUrLightning((EntityLivingBase) target);
-				});
-			}
-			
-			if (rand.nextInt(100) == 0)
-			{
-				for (int l = 0; l < 20; l++)
-				{
-					int i = MathHelper.floor(posX);
-					int j = MathHelper.floor(posY);
-					int k = MathHelper.floor(posZ);
-					
-					Maths.updateRandom(rand);
-					int posX = (int) (i + Maths.random(-1.0F, 1.0F) * getSizeMultiplier() * 0.4F);
-					int posY = (int) (j + Maths.random(-1.0F, 1.0F) * getSizeMultiplier() * 0.4F);
-					int posZ = (int) (k + Maths.random(-1.0F, 1.0F) * getSizeMultiplier() * 0.4F);
-					Maths.updateRandom();
-					
-					EntityLightningBolt entitylightning = new EntityLightningBolt(world, posX, posY, posZ, false);
-					
-					if (world.getTopSolidOrLiquidBlock(new BlockPos(posX, posY - 1, posZ)).getY() > 0 && world.checkNoEntityCollision(entitylightning.getEntityBoundingBox()) && world.getCollisionBoxes(entitylightning, entitylightning.getEntityBoundingBox()).isEmpty() && !world.containsAnyLiquid(entitylightning.getEntityBoundingBox()))
-						world.addWeatherEffect(entitylightning);
-				}
-			}
-			
-			if (!worldinfo.isRaining())
-			{
-				worldinfo.setRainTime(9999999);
-				worldinfo.setThunderTime(1000000);
-				worldinfo.setRaining(true);
-				worldinfo.setThundering(true);
-			}
-			
-			if (rand.nextInt(250) == 0 && ticksTalked == 0L)
-				world.playerEntities.forEach(player -> onQuote(player, 4, world.provider.getDimension() == TheTitans.DIMENSION_VOID_ID ? stage : stage + 2));
-			
+	@Override
+	public void aiStep()
+	{
+		noPhysics = true;
+		setNoGravity(true);
+		super.aiStep();
+		targets.removeIf(target -> !target.isAlive() || target.level() != level());
+
+		LivingEntity primaryTarget = getPrimaryTarget();
+		if (level() instanceof ServerLevel level && isAlive())
+		{
+			updateWorld(level);
+			updateMotion(primaryTarget);
+
+			if (primaryTarget != null && tickCount % 20 == 0)
+				performRangedAttack(primaryTarget, 0.0F);
+
+			if (tickCount % 10 == 0)
+				for (LivingEntity target : List.copyOf(targets))
+					if (!(target instanceof Player) && target.isAlive() && Maths.chance(1))
+						attackUrLightning(target);
+
+			if (random.nextInt(100) == 0)
+				WorldUtil.spawnStorm(this, getSizeMultiplier() * 0.4F);
+
+			if (random.nextInt(250) == 0 && ticksTalked == 0L)
+				level.players().forEach(player -> onQuote(player, 4, level.dimension() == TheTitans.DIMENSION_VOID ? stage : stage + 2));
 		}
-		
+
 		if (primaryTarget != null)
-			getLookHelper().setLookPosition(primaryTarget.posX, primaryTarget.posY + primaryTarget.getEyeHeight(), primaryTarget.posZ, 10.0F, 10.0F);
-		
-		for (int headIndex = 0; headIndex < 2; ++headIndex)
+			getLookControl().setLookAt(primaryTarget.getX(), primaryTarget.getEyeY(), primaryTarget.getZ(), 10.0F, 10.0F);
+		for (int i = 0; i < 2; ++i)
+			updateHead(i, getTarget() != null ? getTarget() : getTarget(i));
+	}
+
+	/**The world is locked into an endless storm*/
+	private static void updateWorld(ServerLevel level)
+	{
+		if (level.getDayTime() != 8000L)
+			level.setDayTime(8000L);
+		if (!level.getLevelData().isRaining())
+			level.setWeatherParameters(0, 1000000, true, true);
+	}
+
+	private void updateMotion(@Nullable LivingEntity target)
+	{
+		Vec3 motion = getDeltaMovement();
+		double x = 0.0D;
+		double y = Math.min(motion.y * 0.9D, 1.0D);
+		double z = 0.0D;
+		if (target != null)
 		{
-			if (getAttackTarget() != null)
+			if (getY() > target.getY() + 8.0D)
+				y -= 0.2D;
+			double distanceX = target.getX() - getX();
+			double distanceZ = target.getZ() - getZ();
+			double distance = Math.sqrt(distanceX * distanceX + distanceZ * distanceZ);
+			if (distance > 256.0D)
 			{
-				double headX = getHeadPosX(headIndex);
-				double headY = getHeadPosY(headIndex);
-				double headZ = getHeadPosZ(headIndex);
-				double rotationX = primaryTarget.posX - headX;
-				double rotationY = primaryTarget.posY + (double)primaryTarget.getEyeHeight() - headY;
-				double rotationZ = primaryTarget.posZ - headZ;
-				double distance = (double)MathHelper.sqrt(rotationX * rotationX + rotationZ * rotationZ);
-				float pitch = (float)(Maths.fastATan2(rotationZ, rotationX) * (180D / Math.PI)) - 90.0F;
-				float rotation = (float)(-(Maths.fastATan2(rotationY, distance) * (180D / Math.PI)));
-				headRotations[headIndex] = rotlerp(headRotations[headIndex], rotation, 10.0F);
-				headPitches[headIndex] = rotlerp(headPitches[headIndex], pitch, 10.0F);
-			}
-			else if (!targets.isEmpty())
-			{
-				EntityLivingBase target = getTarget(headIndex);
-				double headX = getHeadPosX(headIndex);
-				double headY = getHeadPosY(headIndex);
-				double headZ = getHeadPosZ(headIndex);
-				double rotationX = target.posX - headX;
-				double rotationY = target.posY + (double)target.getEyeHeight() - headY;
-				double rotationZ = target.posZ - headZ;
-				double distance = (double)MathHelper.sqrt(rotationX * rotationX + rotationZ * rotationZ);
-				float pitch = (float)(Maths.fastATan2(rotationZ, rotationX) * (180D / Math.PI)) - 90.0F;
-				float rotation = (float)(-(Maths.fastATan2(rotationY, distance) * (180D / Math.PI)));
-				headRotations[headIndex] = rotlerp(headRotations[headIndex], rotation, 10.0F);
-				headPitches[headIndex] = rotlerp(headPitches[headIndex], pitch, 10.0F);
-			}
-			else
-			{
-				headRotations[headIndex] = rotlerp(headRotations[headIndex], 0.0F, 10.0F);
-				headPitches[headIndex] = rotlerp(headPitches[headIndex], renderYawOffset, 10.0F);
+				double speed = getAttributeValue(Attributes.MOVEMENT_SPEED) * 0.1D;
+				x = motion.x + distanceX / distance * speed;
+				z = motion.z + distanceZ / distance * speed;
 			}
 		}
+		setDeltaMovement(x, y, z);
 	}
-	
-	protected void updateAITasks()
+
+	private void updateHead(int index, @Nullable LivingEntity target)
 	{
-		super.updateAITasks();
-		
-		if (ticksExisted % 200 == 0)
+		float rotation = 0.0F;
+		float pitch = yBodyRot;
+		if (target != null)
 		{
-			targets.clear();
-			EntityLivingBase primaryTarget = getAttackTarget();
-			List<Entity> targets = WorldUtil.getEntities(this, getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).getAttributeValue(), IS_VALID_TARGET);
-			
-			for (Entity target : targets)
+			double x = target.getX() - getX();
+			double y = target.getEyeY() - getHeadPosY();
+			double z = target.getZ() - getZ();
+			pitch = (float) (Mth.atan2(z, x) * Mth.RAD_TO_DEG) - 90.0F;
+			rotation = (float) -(Mth.atan2(y, Math.sqrt(x * x + z * z)) * Mth.RAD_TO_DEG);
+		}
+		headRotations[index] = Mth.approachDegrees(headRotations[index], rotation, 10.0F);
+		headPitches[index] = Mth.approachDegrees(headPitches[index], pitch, 10.0F);
+	}
+
+	@Override
+	protected void customServerAiStep()
+	{
+		super.customServerAiStep();
+		if (tickCount % 200 != 0) return;
+
+		targets.clear();
+		LivingEntity primaryTarget = getTarget();
+		for (Entity target : WorldUtil.getEntities(this, getAttributeValue(Attributes.FOLLOW_RANGE), IS_VALID_TARGET))
+			if (target != primaryTarget && !isAlliedTo(target))
+				targets.add((LivingEntity) target);
+		PacketTargeting.sendTargets(level(), this, targets);
+	}
+
+	@Override
+	protected void tickDeath()
+	{
+		super.tickDeath();
+		if (deathTicks == 1 && level() instanceof ServerLevel level)
+		{
+			playAmbientSound();
+			for (Player player : level.getServer().getPlayerList().getPlayers())
 			{
-				if (target == primaryTarget || isOnSameTeam(target)) continue;
-				this.targets.add((EntityLivingBase) target);
+				player.spawnAtLocation(new ItemStack(ItemRegistry.ultimaBlade.get()));
+				onQuote(player, 10, 0);
 			}
-			
-			PacketTargeting.sendTargets(world, this, this.targets);
 		}
 	}
 
-	protected void onDeathUpdate()
-	{
-		if (isEntityAlive()) return;
-		super.onDeathUpdate();
-		
-		if (isServerWorld())
-		{
-			if (deathTicks == 1)
-			{
-				BlockPos pos = new BlockPos(posX, posY, posZ);
-				playSound(getDeathSound(), getSoundVolume(), getSoundPitch());
-				world.playBroadcastSound(1018, pos, 0);
-				world.playBroadcastSound(1018, pos, 0);
-				world.playBroadcastSound(1018, pos, 0);
-				world.playBroadcastSound(1018, pos, 0);
-				
-				List<EntityPlayerMP> players = world.getMinecraftServer().getPlayerList().getPlayers();
-				for (EntityPlayerMP player : players)
-				{
-					ItemStack item = new ItemStack(ItemRegistry.ultimaBlade, 1, 1);
-					player.entityDropItem(item, 0.0F);
-					playLivingSound();
-					
-					onQuote(player, 10, 0);
-				}
-			}
-		}
-
-		if ((deathTicks >= 400))
-			setDead();
-	}
-	
-	
 	//------- EVENTS -------\\
+
 	@Override
 	protected List<EntityMultiPart> onHitboxCreate(List<EntityMultiPart> hitboxes)
 	{
-		hitboxes.add(new EntityMultiPart(this, "main", 0, (int) height, 0, getSizeMultiplier(), getSizeMultiplier(), true, false));
+		hitboxes.add(new EntityMultiPart(this, "main", 0, (int) getBbHeight(), 0, getSizeMultiplier(), getSizeMultiplier(), true, false));
 		return hitboxes;
 	}
-	
-	public void onQuote(EntityPlayer player, int index, int subIndex)
-	{
-		
-	}
-	
+
+	@Override
 	protected void dropLoot()
 	{
-		if (isServerWorld())
+		if (level() instanceof ServerLevel level)
 		{
-			createBeaconPortal(MathHelper.floor(posX), MathHelper.floor(posZ));
-			if ((world.getGameRules().getBoolean("doMobLoot")))
-			{
-				dropFewItems(true, 0);
-				dropEquipment(true, 0);
-			}
+			createBeaconPortal(level, getBlockX(), getBlockZ());
+			if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT))
+				dropCustomDeathLoot(damageSources().generic(), 0, true);
 		}
 	}
-	
+
 	//------- FUNCTIONAL METHODS -------\\
-	public void attackEntityWithRangedAttack(EntityLivingBase target, float distanceFactor)
+
+	@Override
+	public void performRangedAttack(LivingEntity target, float distanceFactor)
 	{
-		if (TitanAPI.isEntityGiant(target))
-		{
-			double d0 = getDistance(target);
-			if (d0 < target.width +this.width && this.ticksExisted % 20 == 0)
-				attackEntityAsMob(target);
-		}
-		else
-			attackWitherSkull(0, target, true);
+		if (!TitanAPI.isEntityGiant(target))
+			attackWitherSkull(target);
+		else if (distanceTo(target) < target.getBbWidth() + getBbWidth())
+			doHurtTarget(target);
 	}
-	
+
 	public void attackUrLightning(Entity entity)
 	{
-		if (entity != null)
-		{	
-			if (!TitanAPI.isEntityGiant(entity))
-				entity.motionY += 0.5D;
-			
-			world.spawnEntity(new EntityUrLightning(world, entity.posX, entity.posY, entity.posZ, false));
-		}
-	}
-	
-	private void attackWitherSkull(int headIndex, EntityLivingBase target, boolean isInvunerable)
-	{
-		attackWitherSkull(headIndex, target.posX, target.posY + target.getEyeHeight() * 0.5D, target.posZ, isInvunerable);
+		if (entity == null) return;
+		if (!TitanAPI.isEntityGiant(entity))
+			entity.push(0.0D, 0.5D, 0.0D);
+		level().addFreshEntity(new EntityUrLightning(level(), entity.getX(), entity.getY(), entity.getZ(), false));
 	}
 
-	private void attackWitherSkull(int headIndex, double targetPosX, double targetPosY, double targetPosZ, boolean isInvunerable)
+	/**The skull has never been added to the world by this attack, so only the sound of it plays*/
+	private void attackWitherSkull(LivingEntity target)
 	{
-		double posX = getHeadPosX(headIndex);
-		double posY = getHeadPosY(headIndex);
-		double posZ = getHeadPosZ(headIndex);
-		double velX = targetPosX - posX;
-		double velY = targetPosY - posY;
-		double velZ = targetPosZ - posZ;
-		EntityWitherSkull entitywitherskull = new EntityWitherSkull(world, this, velX, velY, velZ);
-		if (isInvunerable)
-			entitywitherskull.setInvulnerable(true);
-		entitywitherskull.posY = posY;
-		entitywitherskull.posX = posX;
-		entitywitherskull.posZ = posZ;
-		world.playEvent((EntityPlayer)null, 1024, new BlockPos(this), 0);
+		level().levelEvent(null, 1024, blockPosition(), 0);
 	}
-	
-	private void createBeaconPortal(int posX, int posZ)
-	{
-		byte b0 = 64;
-		byte b1 = 4;
-		for (int k = b0 - 1; k <= b0 + 32; k++)
-		for (int l = posX - b1; l <= posX + b1; l++)
-		for (int i1 = posZ - b1; i1 <= posZ + b1; i1++)
-		{
-			double d0 = l - posX;
-			double d1 = i1 - posZ;
-			double d2 = d0 * d0 + d1 * d1;
-			if (d2 <= (b1 - 0.5D) * (b1 - 0.5D))
-			if (k < b0)
-			if (d2 <= (b1 - 1 - 0.5D) * (b1 - 1 - 0.5D))
-			world.setBlockState(new BlockPos(l, k, i1), Blocks.BEDROCK.getDefaultState());
-			else if (k > b0)
-				world.setBlockState(new BlockPos(l, k, i1), Blocks.AIR.getDefaultState());
-			else if (d2 > (b1 - 1 - 0.5D) * (b1 - 1 - 0.5D))
-				world.setBlockState(new BlockPos(l, k, i1), Blocks.BEDROCK.getDefaultState());
-			else
-				world.setBlockState(new BlockPos(l, k, i1), Blocks.END_PORTAL.getDefaultState());
-		}
 
-		world.setBlockState(new BlockPos(posX, b0 + 0, posZ), Blocks.BEDROCK.getDefaultState());
-		world.setBlockState(new BlockPos(posX, b0 + 1, posZ), Blocks.BEDROCK.getDefaultState());
-		world.setBlockState(new BlockPos(posX, b0 + 2, posZ), Blocks.BEDROCK.getDefaultState());
-		world.setBlockState(new BlockPos(posX - 1, b0 + 2, posZ), Blocks.TORCH.getDefaultState());
-		world.setBlockState(new BlockPos(posX + 1, b0 + 2, posZ), Blocks.TORCH.getDefaultState());
-		world.setBlockState(new BlockPos(posX, b0 + 2, posZ - 1), Blocks.TORCH.getDefaultState());
-		world.setBlockState(new BlockPos(posX, b0 + 2, posZ + 1), Blocks.TORCH.getDefaultState());
-		world.setBlockState(new BlockPos(posX, b0 + 3, posZ), Blocks.BEDROCK.getDefaultState());
-		world.setBlockState(new BlockPos(posX, b0 + 4, posZ), Blocks.DIAMOND_BLOCK.getDefaultState());
-		world.setBlockState(new BlockPos(posX + 1, b0 + 4, posZ + 1), Blocks.DIAMOND_BLOCK.getDefaultState());
-		world.setBlockState(new BlockPos(posX + 1, b0 + 4, posZ), Blocks.DIAMOND_BLOCK.getDefaultState());
-		world.setBlockState(new BlockPos(posX + 1, b0 + 4, posZ - 1), Blocks.DIAMOND_BLOCK.getDefaultState());
-		world.setBlockState(new BlockPos(posX - 1, b0 + 4, posZ + 1), Blocks.DIAMOND_BLOCK.getDefaultState());
-		world.setBlockState(new BlockPos(posX - 1, b0 + 4, posZ), Blocks.DIAMOND_BLOCK.getDefaultState());
-		world.setBlockState(new BlockPos(posX - 1, b0 + 4, posZ - 1), Blocks.DIAMOND_BLOCK.getDefaultState());
-		world.setBlockState(new BlockPos(posX, b0 + 4, posZ + 1), Blocks.DIAMOND_BLOCK.getDefaultState());
-		world.setBlockState(new BlockPos(posX, b0 + 4, posZ - 1), Blocks.DIAMOND_BLOCK.getDefaultState());
-		world.setBlockState(new BlockPos(posX, b0 + 5, posZ), Blocks.BEACON.getDefaultState());
+	private static void createBeaconPortal(ServerLevel level, int posX, int posZ)
+	{
+		int y = 64;
+		for (int x = -3; x <= 3; x++)
+			for (int z = -3; z <= 3; z++)
+				if (x * x + z * z <= 3.5D * 3.5D)
+					setBlock(level, posX + x, y - 1, posZ + z, Blocks.BEDROCK);
+
+		for (int i = 0; i <= 3; i++)
+			setBlock(level, posX, y + i, posZ, Blocks.BEDROCK);
+		for (int x = -1; x <= 1; x++)
+			for (int z = -1; z <= 1; z++)
+			{
+				setBlock(level, posX + x, y + 4, posZ + z, Blocks.DIAMOND_BLOCK);
+				if (Math.abs(x) + Math.abs(z) == 1)
+				{
+					var torch = Blocks.WALL_TORCH.defaultBlockState().setValue(net.minecraft.world.level.block.WallTorchBlock.FACING, net.minecraft.core.Direction.fromDelta(x, 0, z));
+					level.setBlockAndUpdate(new BlockPos(posX + x, y + 2, posZ + z), torch);
+				}
+			}
+		setBlock(level, posX, y + 5, posZ, Blocks.BEACON);
 	}
-	
-	
+
+	private static void setBlock(ServerLevel level, int x, int y, int z, Block block)
+	{
+		level.setBlockAndUpdate(new BlockPos(x, y, z), block.defaultBlockState());
+	}
+
 	//------- GETTER/SETTER METHODS -------\\
+
+	/**Witherzilla is only in its true form while in the overworld*/
 	public boolean isInOmegaForm()
 	{
-		return world.provider instanceof WorldProviderSurface;
+		return level().dimension() == Level.OVERWORLD;
 	}
-	
-	public EntityLivingBase getPrimaryTarget()
+
+	@Nullable
+	public LivingEntity getPrimaryTarget()
 	{
-		EntityLivingBase target = getAttackTarget();
+		LivingEntity target = getTarget();
 		return target == null ? getTarget(0) : target;
 	}
-	
-	public EntityLivingBase getTarget()
+
+	@Nullable
+	public LivingEntity getTarget(int index)
 	{
-		return getTarget(Maths.random(targets.size() - 1));
+		return targets.isEmpty() ? null : targets.get(Math.min(index, targets.size() - 1));
 	}
-	
-	public EntityLivingBase getTarget(int index)
+
+	/**Updates the additional targets on the client*/
+	public void updateTargets(CompoundTag nbt)
 	{
-		if (targets.isEmpty()) return null;
-		return targets.get(Math.min(index, targets.size() - 1));
-	}
-	
-	@SideOnly(Side.CLIENT)
-	public void updateTargets(NBTTagCompound nbt)
-	{
-		Set<String> keys = nbt.getKeySet();
-		Entity target;
-		
 		targets.clear();
-		for (String key : keys)
-		{
-			target = world.getEntityByID(nbt.getInteger(key));
-			
-			if (target != null && target instanceof EntityLivingBase)
-				targets.add((EntityLivingBase) target);
-		}
-	}
-	
-	private double getHeadPosX(int headIndex)
-	{
-		return posX;
+		for (String key : nbt.getAllKeys())
+			if (level().getEntity(nbt.getInt(key)) instanceof LivingEntity target)
+				targets.add(target);
 	}
 
-	private double getHeadPosY(int headIndex)
+	private double getHeadPosY()
 	{
-		return posY + getSizeMultiplier();
+		return getY() + getSizeMultiplier();
 	}
 
-	private double getHeadPosZ(int headIndex)
-	{
-		return posZ;
-	}
-	
-	@SideOnly(Side.CLIENT)
 	public float getHeadPitch(int headIndex)
 	{
 		return headPitches[headIndex];
 	}
-	
-	@SideOnly(Side.CLIENT)
+
 	public float getHeadRotation(int headIndex)
 	{
 		return headRotations[headIndex];
 	}
-	
-	private float rotlerp(float source, float target, float delta)
-	{
-		float f = MathHelper.wrapDegrees(target - source);
 
-		if (f > delta)
-			f = delta;
-
-		if (f < -delta)
-			f = -delta;
-
-		return source + f;
-	}
-	
-	
 	//------- OVERRIDES -------\\
+
 	@Override
-	public String getName()
+	public Component getName()
 	{
-		if (ticksExisted % 3 + rand.nextInt(3) == 0)
-			return "\u00A7k" + TranslateUtil.translate("entity.witherzilla.name.true");
-		else
-			return "\u00A7l" + TranslateUtil.translate("entity.witherzilla.name");
+		return tickCount % 3 + random.nextInt(3) == 0
+			? Component.translatable("entity.witherzilla.name.true").withStyle(ChatFormatting.OBFUSCATED)
+			: Component.translatable("entity.witherzilla.name").withStyle(ChatFormatting.BOLD);
 	}
-	
+
 	@Override
-	public double getTrueMaxHealth() {return ConfigMain.tab_titans.tab_witherzilla.health;}
+	public double getTrueMaxHealth() {return getOptions().health.get();}
 
 	@Override
 	public double getMaxStamina() {return Double.MAX_VALUE;}
 
 	@Override
 	protected void setStamina(double value) {}
-	
+
 	@Override
 	public double getStamina() {return Double.MAX_VALUE;}
 
@@ -495,17 +345,8 @@ public final class EntityWitherzilla extends EntityTitan implements IRangedAttac
 	protected SoundEvent getDeathSound() {return SoundRegistry.get("witherzilla.death");}
 
 	@Override
-	public void setSwingingArms(boolean swingingArms) {}
-	
-	@Override
 	public float getSizeMultiplier()
 	{
-		return isInOmegaForm() ? ConfigMain.tab_titans.tab_witherzilla.true_scale : ConfigMain.tab_titans.tab_witherzilla.scale;
-	}
-	
-	@Override
-	public float getRenderSizeMultiplier()
-	{
-		return isInOmegaForm() ? ConfigMain.tab_titans.tab_witherzilla.true_scale : ConfigMain.tab_titans.tab_witherzilla.scale;
+		return (isInOmegaForm() ? getOptions().true_scale : getOptions().scale).get().floatValue();
 	}
 }

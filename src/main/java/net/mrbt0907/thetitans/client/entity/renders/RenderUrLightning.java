@@ -1,11 +1,11 @@
 package net.mrbt0907.thetitans.client.entity.renders;
 
-import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
 
 public class RenderUrLightning extends RenderGammaLightning
 {
-	public RenderUrLightning(RenderManager manager)
+	public RenderUrLightning(EntityRendererProvider.Context context)
 	{
-		super(manager);
+		super(context);
 	}
 }

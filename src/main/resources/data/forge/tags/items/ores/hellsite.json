@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "thetitans:hellsite_ore_stone",
+    "thetitans:hellsite_ore_end_stone",
+    "thetitans:hellsite_ore_netherrack",
+    "thetitans:hellsite_ore_obsidian",
+    "thetitans:hellsite_ore_bedrock",
+    "thetitans:hellsite_ore_adminium"
+  ]
+}

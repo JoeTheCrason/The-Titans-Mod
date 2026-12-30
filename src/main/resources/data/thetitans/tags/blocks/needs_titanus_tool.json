@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "thetitans:titanus_ore_stone",
+    "thetitans:titanus_ore_end_stone",
+    "thetitans:titanus_ore_netherrack",
+    "thetitans:titanus_ore_obsidian",
+    "thetitans:titanus_ore_bedrock",
+    "thetitans:titanus_ore_adminium"
+  ]
+}

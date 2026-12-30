@@ -1,136 +1,91 @@
 package net.mrbt0907.thetitans.entity.monster;
 
-import net.minecraft.entity.monster.EntityZombie;
-import net.minecraft.network.datasync.DataParameter;
-import net.minecraft.network.datasync.DataSerializers;
-import net.minecraft.network.datasync.EntityDataManager;
-import net.minecraft.world.World;
-import net.mrbt0907.util.util.TranslateUtil;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.Level;
 
-public class EntityZombieVariant extends EntityZombie
+/**This mob is not registered yet*/
+public class EntityZombieVariant extends Zombie
 {
-    private static final DataParameter<Integer> VARIANT = EntityDataManager.<Integer>createKey(EntityZombieVariant.class, DataSerializers.VARINT);
-	
-    public EntityZombieVariant(World worldIn) 
+	private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(EntityZombieVariant.class, EntityDataSerializers.INT);
+
+	public EntityZombieVariant(EntityType<? extends EntityZombieVariant> type, Level level)
 	{
-		super(worldIn);
-	}
-    
-    protected void entityInit()
-    {
-        super.entityInit();
-        this.dataManager.register(VARIANT, Integer.valueOf(0));
-    }    
-    
-    public int getVariant()
-    {
-        return ((Integer)this.dataManager.get(VARIANT)).intValue();
-    }
-
-    public void setVariant(int time)
-    {
-        this.dataManager.set(VARIANT, Integer.valueOf(time));
-    }
-
-    @Override
-    public String getName()
-    {
-    	if (hasCustomName())
-            return getCustomNameTag();
-        else
-        	return TranslateUtil.translate("entity.zombie.variant." + getVariant());
-    }
-
-	public double getMobHealth() 
-	{
-		switch (this.getVariant())
-		{
-			case 1:
-				return 80;
-			case 2:
-				return 25;
-			case 3:
-				return 35;
-			case 4:
-				return 14;
-			case 5:
-				return 22;
-			case 6:
-				return 25;
-			case 7:
-				return 30;
-			case 8:
-				return 10;
-			case 9:
-				return 16;
-			case 10:
-				return 16;
-			case 11:
-				return 60;
-			case 12:
-				return 400;
-			case 13:
-				return 3000;
-			case 14:
-				return 40;
-			default:
-				return 20;
-		}
+		super(type, level);
 	}
 
-	public double getMobAttack() 
+	@Override
+	protected void defineSynchedData()
 	{
-		switch (this.getVariant())
-		{
-			case 1:
-				return 6;
-			case 2:
-				return 4;
-			case 3:
-				return 5;
-			case 4:
-				return 2;
-			case 5:
-				return 3;
-			case 6:
-				return 3;
-			case 7:
-				return 4;
-			case 8:
-				return 1;
-			case 9:
-				return 2;
-			case 10:
-				return 2;
-			case 11:
-				return 8;
-			case 12:
-				return 30;
-			case 13:
-				return 200;
-			case 14:
-				return 6;
-			default:
-				return 3;
-		}
+		super.defineSynchedData();
+		entityData.define(VARIANT, 0);
 	}
 
-	public double getMobSpeed() 
+	public int getVariant()
 	{
-		switch (this.getVariant())
+		return entityData.get(VARIANT);
+	}
+
+	public void setVariant(int variant)
+	{
+		entityData.set(VARIANT, variant);
+	}
+
+	@Override
+	public Component getName()
+	{
+		Component customName = getCustomName();
+		return customName != null ? customName : Component.translatable("entity.zombie.variant." + getVariant());
+	}
+
+	public double getMobHealth()
+	{
+		return switch (getVariant())
 		{
-			case 1:
-				return 0.25D;
-			case 4:
-				return 0.3D;
-			case 11:
-				return 0.235D;
-			case 12:
-				return 0.3D;
-			case 13:
-				return 0.25D;
-			default:
-				return 0.23D;
-		}
+			case 1 -> 80.0D;
+			case 2, 6 -> 25.0D;
+			case 3 -> 35.0D;
+			case 4 -> 14.0D;
+			case 5 -> 22.0D;
+			case 7 -> 30.0D;
+			case 8 -> 10.0D;
+			case 9, 10 -> 16.0D;
+			case 11 -> 60.0D;
+			case 12 -> 400.0D;
+			case 13 -> 3000.0D;
+			case 14 -> 40.0D;
+			default -> 20.0D;
+		};
+	}
+
+	public double getMobAttack()
+	{
+		return switch (getVariant())
+		{
+			case 1, 14 -> 6.0D;
+			case 2, 7 -> 4.0D;
+			case 3 -> 5.0D;
+			case 4, 9, 10 -> 2.0D;
+			case 8 -> 1.0D;
+			case 11 -> 8.0D;
+			case 12 -> 30.0D;
+			case 13 -> 200.0D;
+			default -> 3.0D;
+		};
+	}
+
+	public double getMobSpeed()
+	{
+		return switch (getVariant())
+		{
+			case 1, 13 -> 0.25D;
+			case 4, 12 -> 0.3D;
+			case 11 -> 0.235D;
+			default -> 0.23D;
+		};
 	}
 }

@@ -1,6 +1,6 @@
 {
-	"parent": "item/handheld",
-	"textures": {
-		"layer0": "thetitans:items/good_turret3"
-	}
+  "parent": "item/handheld",
+  "textures": {
+    "layer0": "thetitans:item/turret_good"
+  }
 }

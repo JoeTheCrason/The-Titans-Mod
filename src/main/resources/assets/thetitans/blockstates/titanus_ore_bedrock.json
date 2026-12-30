@@ -1,4 +1,4 @@
 {
 	"variants": {
-		"normal": { "model": "thetitans:titanus_ore_bedrock" }	}
+		"": { "model": "thetitans:block/titanus_ore_bedrock" }	}
 }

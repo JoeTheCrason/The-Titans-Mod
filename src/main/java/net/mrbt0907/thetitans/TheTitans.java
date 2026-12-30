@@ -1,155 +1,119 @@
 package net.mrbt0907.thetitans;
 
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.init.Blocks;
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.DimensionType;
-import net.minecraftforge.common.DimensionManager;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.attributes.RangedAttribute;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.config.Config;
-import net.minecraftforge.common.config.ConfigManager;
-import net.minecraftforge.fml.client.event.ConfigChangedEvent.OnConfigChangedEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.SidedProxy;
-import net.minecraftforge.fml.common.event.FMLInitializationEvent;
-import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
-import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
-import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.mrbt0907.thetitans.capability.CapabilityHandler;
 import net.mrbt0907.thetitans.config.ConfigMain;
 import net.mrbt0907.thetitans.event.GameEventHandler;
 import net.mrbt0907.thetitans.event.InternalEventHandler;
 import net.mrbt0907.thetitans.network.NetworkReciever;
-import net.mrbt0907.thetitans.registries.*;
-import net.mrbt0907.thetitans.world.WorldProviderVoid;
-import net.mrbt0907.util.MrbtAPI;
-import net.mrbt0907.util.network.NetworkHandler;
+import net.mrbt0907.thetitans.registries.BlockRegistry;
+import net.mrbt0907.thetitans.registries.EntityRegistry;
+import net.mrbt0907.thetitans.registries.ItemRegistry;
+import net.mrbt0907.thetitans.registries.SoundRegistry;
+import net.mrbt0907.thetitans.registries.WorldRegistry;
+import net.mrbt0907.thetitans.util.chunk.MobChunkLoader;
+import net.mrbt0907.thetitans.util.network.NetworkHandler;
 
-@Mod(modid=TheTitans.MODID, name=TheTitans.MODNAME, version=TheTitans.VERSION, acceptedMinecraftVersions="[1.12.2]", dependencies="required-after:mac@[2.6,)")
-public class TheTitans 
+@Mod(TheTitans.MODID)
+public class TheTitans
 {
-	public static final String MODNAME = "The Titans Mod";
 	public static final String MODID = "thetitans";
-	public static final String VERSION = "0.6.3-indev";
-	public static final String CLIENT = "net.mrbt0907.thetitans.ClientProxy";
-	public static final String SERVER = "net.mrbt0907.thetitans.CommonProxy";
-	@SidedProxy(clientSide=CLIENT, serverSide=SERVER)
-	public static CommonProxy proxy;
-	@Mod.Instance
-	public static TheTitans instance;
+	public static final String MODNAME = "The Titans Mod";
+	public static final ResourceKey<net.minecraft.world.level.Level> DIMENSION_VOID = ResourceKey.create(Registries.DIMENSION, new ResourceLocation(MODID, "void"));
 	public static final NetworkReciever NETWORK = new NetworkReciever();
-	private static Logger logger;
-	public static boolean debug_mode = true;
-	
-	public static final CreativeTabs TAB_BLOCKS = new CreativeTabs(MODID + "_blocks") {@Override public ItemStack getTabIconItem() {return new ItemStack(BlockRegistry.harcadium_ore[0]);}};
-	public static final CreativeTabs TAB_ITEMS = new CreativeTabs(MODID + "_items") {@Override public ItemStack getTabIconItem() {return new ItemStack(ItemRegistry.harcadium);}};
-	public static final CreativeTabs TAB_COMBAT = new CreativeTabs(MODID + "_weapons") {@Override public ItemStack getTabIconItem() {return new ItemStack(ItemRegistry.harcadiumTools[4]);}};
-	public static final CreativeTabs TAB_TOOLS = new CreativeTabs(MODID + "_tools") {@Override public ItemStack getTabIconItem() {return new ItemStack(ItemRegistry.harcadiumTools[0]);}};
-	public static final CreativeTabs TAB_MOBS = new CreativeTabs(MODID + "_mobs") {@Override public ItemStack getTabIconItem() {return new ItemStack(Blocks.SKULL, 1, 1);}};
-	//public static final EnumCreatureType VOID = EnumHelper.addCreatureType("VOID", IEndMob.class, 20, Material.AIR, true, false);
-	
-	public static final int DIMENSION_VOID_ID = 312;
-	public static final int DIMENSION_NOWHERE_ID = 313;
-	public static final DimensionType DIMENSION_VOID = DimensionType.register("The Void", "_void", DIMENSION_VOID_ID, WorldProviderVoid.class, false);
-	
-	@Mod.EventHandler
-	public void preInit(FMLPreInitializationEvent e)
+	private static final Logger LOGGER = LogManager.getLogger(MODNAME);
+
+	public TheTitans()
 	{
-		MrbtAPI.initialize(MODID, instance);
-		logger = e.getModLog();
-		ConfigManager.sync(MODID, Config.Type.INSTANCE);
-		info("Loading The Titans Mod...");
-		debug("Pre-Initialization started");
-		NetworkHandler.register(NETWORK);
-		MinecraftForge.EVENT_BUS.register(this);
+		IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+		// Blocks and entities add their own items, so they have to load before the item registry is used
+		SoundRegistry.SOUNDS.register(modBus);
+		BlockRegistry.BLOCKS.register(modBus);
+		EntityRegistry.ATTRIBUTES.register(modBus);
+		EntityRegistry.ENTITIES.register(modBus);
+		ItemRegistry.ITEMS.register(modBus);
+		ItemRegistry.TABS.register(modBus);
+		WorldRegistry.FEATURES.register(modBus);
+		WorldRegistry.DENSITY_FUNCTIONS.register(modBus);
+		modBus.addListener(EntityRegistry::registerAttributes);
+		modBus.addListener(CapabilityHandler::register);
+		modBus.addListener(TheTitans::setup);
+
 		MinecraftForge.EVENT_BUS.register(GameEventHandler.class);
 		MinecraftForge.EVENT_BUS.register(InternalEventHandler.class);
-		MinecraftForge.EVENT_BUS.register(BlockRegistry.class);
-		MinecraftForge.EVENT_BUS.register(ItemRegistry.class);
-		MinecraftForge.EVENT_BUS.register(BiomeRegistry.class);
-		RecipeRegistry.INSTANCE.init();
-		
-		DimensionManager.registerDimension(DIMENSION_VOID_ID, DIMENSION_VOID);
-		//DimensionManager.registerDimension(DIMENSION_NOWHERE_ID, DIMENSION_NOWHERE);
-		
-		MrbtAPI.preInit(e);
-		proxy.preInit(e);
-		debug("Pre-Initialization finished");
-	}
-	
-	@Mod.EventHandler
-	public void init(FMLInitializationEvent e)
-	{
-		debug("Initialization started");
-		MrbtAPI.init(e);
-		proxy.init(e);
-		debug("Initialization finished");
+		MinecraftForge.EVENT_BUS.addGenericListener(net.minecraft.world.item.ItemStack.class, CapabilityHandler::attach);
+
+		ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ConfigMain.SPEC);
+		NetworkHandler.init();
+		NetworkHandler.register(NETWORK);
 	}
 
-	@Mod.EventHandler
-	public void postInit(FMLPostInitializationEvent e)
+	private static void setup(FMLCommonSetupEvent event)
 	{
-		debug("Post-Initialization started!");
-		MrbtAPI.postInit(e);
-		proxy.postInit(e);
-		debug("Post-Initialization finished");
-		info("Finished The Titans Mod!");
+		event.enqueueWork(() ->
+		{
+			MobChunkLoader.init();
+			// Titans have far more health and damage than vanilla allows
+			removeLimit(Attributes.MAX_HEALTH);
+			removeLimit(Attributes.ATTACK_DAMAGE);
+			// Bedrock can be mined with void tools or better
+			Blocks.BEDROCK.getStateDefinition().getPossibleStates().forEach(state ->
+			{
+				state.destroySpeed = 10000.0F;
+				state.requiresCorrectToolForDrops = true;
+			});
+		});
 	}
-	
-	@SubscribeEvent
-    public void onConfigChanged(OnConfigChangedEvent event)
-    {
-        if (event.getModID().equals(MODID))
-            ConfigManager.sync(MODID, Config.Type.INSTANCE);
-    }
-	
-	@Mod.EventHandler
-	public void serverStarting(FMLServerStartingEvent event)
+
+	private static void removeLimit(Attribute attribute)
 	{
-		
+		if (attribute instanceof RangedAttribute ranged)
+			ranged.maxValue = Math.max(ranged.maxValue, Float.MAX_VALUE);
 	}
-	
-	public static void info(Object message)
-	{
-		logger.info(message);
-	}
-	
+
 	public static void debug(Object message)
 	{
-		boolean isDebug = ConfigMain.debug_mode;
-		if (isDebug)
-			logger.info("[DEBUG] " + message);
+		if (ConfigMain.isDebugMode())
+			log(Level.INFO, "[DEBUG] " + message);
 	}
-	
+
+	public static void info(Object message)
+	{
+		log(Level.INFO, message);
+	}
+
 	public static void warn(Object message)
 	{
-		boolean isDebug = ConfigMain.debug_mode;
-		if (isDebug)
-			logger.warn(message);
+		log(Level.WARN, message);
 	}
 
 	public static void error(Object message)
 	{
-			Throwable exception;
-			
-			if (message instanceof Throwable)
-				exception = (Throwable) message;
-			else
-				exception = new Exception(String.valueOf(message));
-
-			exception.printStackTrace();
+		log(Level.ERROR, message);
 	}
-	
-	public static void fatal(Object message)
+
+	private static void log(Level level, Object message)
 	{
-		Error error;
-		
-		if (message instanceof Error)
-			error = (Error) message;
+		if (message instanceof Throwable error)
+			LOGGER.log(level, error.getMessage(), error);
 		else
-			error = new Error(String.valueOf(message));
-		
-		throw error;
+			LOGGER.log(level, message);
 	}
 }

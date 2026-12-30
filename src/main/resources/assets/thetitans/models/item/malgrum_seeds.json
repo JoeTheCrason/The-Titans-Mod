@@ -1,6 +1,6 @@
 {
 	"parent": "item/handheld",
 	"textures": {
-		"layer0": "thetitans:items/malgrum_seeds"
+		"layer0": "thetitans:item/malgrum_seeds"
 	}
 }
